@@ -31,6 +31,9 @@ export const JOURNEY_PATH = `${SETUP_PATH}/journey`;
 export const sectionPath = (slug: SectionSlug) => `${SETUP_PATH}/${slug}`;
 export const ACCOUNT_PATHS = { settings: `${ADMISSION_PATH}/settings`, profile: `${ADMISSION_PATH}/profile`, preferences: `${ADMISSION_PATH}/preferences` } as const;
 
+/** The admissions team's own pages (Home and, later, leads, applications and visits): they follow the header's campus bar */
+export const isAdmissionsPage = (pathname: string) => !pathname.startsWith(SETUP_PATH) && !Object.values(ACCOUNT_PATHS).includes(pathname as (typeof ACCOUNT_PATHS)[keyof typeof ACCOUNT_PATHS]);
+
 const PEOPLE = { counsellor: "counsellors", guard: "gate-guards", reception: "reception" } as const;
 
 /** The page a selection lives on */

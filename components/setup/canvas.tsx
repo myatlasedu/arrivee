@@ -480,9 +480,10 @@ function Campuses() {
   );
 }
 
-function Select({ id, children, ...props }: React.ComponentProps<"select">) {
+/** A native select in the shared control look; className sizes it (width), the rest of the look stays */
+function Select({ id, children, className, ...props }: React.ComponentProps<"select">) {
   return (
-    <div className="relative">
+    <div className={cn("relative", className)}>
       <select id={id} className={cn(control, "appearance-none pr-10")} {...props}>{children}</select>
       <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-fg-muted" />
     </div>

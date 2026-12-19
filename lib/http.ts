@@ -6,7 +6,8 @@ export const http = axios.create({ baseURL: "/backend", withCredentials: true })
 
 /** Every failed call becomes one of these, with a message a person can act on */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string, readonly fields: Record<string, string> = {}) {
+  /** body: the server's error body as sent, for forms with nested errors (a step's answers) */
+  constructor(message: string, readonly status: number, readonly code?: string, readonly fields: Record<string, string> = {}, readonly body?: unknown) {
     super(message);
   }
 }
@@ -47,7 +48,7 @@ http.interceptors.response.use(
     const { status, data } = error.response;
     const message = (typeof data === "object" ? firstMessage(data) : undefined)
       ?? MESSAGE_BY_STATUS[status] ?? SERVER_PROBLEM;
-    throw new ApiError(message, status, typeof data?.code === "string" ? data.code : undefined, status === 400 ? fieldErrors(data) : {});
+    throw new ApiError(message, status, typeof data?.code === "string" ? data.code : undefined, status === 400 ? fieldErrors(data) : {}, data);
   },
 );
 

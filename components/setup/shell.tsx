@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ArrowLeftDoubleIcon, ArrowRight01Icon, Building03Icon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Logout01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeftDoubleIcon, ArrowRight01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Logout01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { initialsOf } from "@/components/account/ui";
 import { BrandMark } from "@/components/auth/brand-mark";
 import { btnSolid, useMounted } from "@/components/setup/ui";
 import { emailsOf } from "@/lib/email";
 import { applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
-import { ACCOUNT_PATHS, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
+import { ACCOUNT_PATHS, ADMISSION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
 import { getPrefs, getProfile, PREFS_QUERY_KEY, PROFILE_KEY } from "@/services/account.service";
+import { useCampus, usePickCampus } from "@/services/admissions.service";
+import { useCampusNames } from "@/services/campus.service";
 import { signOut } from "@/services/auth.service";
 import { paymentGaps, useSetup, type Data } from "@/store/setup.store";
 
@@ -52,7 +54,24 @@ function hintOf(slug: SectionSlug, d: Data): { count?: number; todo?: boolean } 
 }
 
 /** The menu, as Keyed-frontend's admission menu: groups of pages, each a white pill when it's the one you're on */
-const NAV: { group: string; items: { href: string; label: string; icon: IconSvgElement; slug?: SectionSlug }[] }[] = [
+const NAV: { group: string; items: { href: string; label: string; icon: IconSvgElement; slug?: SectionSlug; step?: number }[] }[] = [
+  {
+    group: "Overview",
+    items: [
+      { href: ADMISSION_PATH, label: "Home", icon: DashboardSquare01Icon },
+      { href: `${ADMISSION_PATH}/daily-report`, label: "Daily report", icon: Note01Icon },
+    ],
+  },
+  {
+    // As Keyed's Admissions v2: the pages a family moves through, numbered in order
+    group: "The journey, in order",
+    items: [
+      { href: `${ADMISSION_PATH}/leads`, label: "Leads", icon: UserGroupIcon, step: 1 },
+      { href: `${ADMISSION_PATH}/applications`, label: "Applications", icon: Files01Icon, step: 2 },
+      { href: `${ADMISSION_PATH}/visits`, label: "Visit day", icon: Calendar03Icon, step: 3 },
+      { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4 },
+    ],
+  },
   { group: "Journey", items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon }] },
   { group: "Your school", items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], slug: s.slug })) },
 ];
@@ -72,7 +91,7 @@ function useFolded() {
 
 const pill = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-side-on";
 
-function NavItem({ href, icon: Icon, label, on, count, todo, folded, onGo }: { href: string; icon: IconSvgElement; label: string; on: boolean; count?: number; todo?: boolean; folded: boolean; onGo: () => void }) {
+function NavItem({ href, icon: Icon, label, step, on, count, todo, folded, onGo }: { href: string; icon: IconSvgElement; label: string; step?: number; on: boolean; count?: number; todo?: boolean; folded: boolean; onGo: () => void }) {
   const badge = on ? "bg-accent-soft text-side-on-fg" : "bg-side-line text-side-fg";
   return (
     <Link href={href} onClick={onGo} aria-current={on ? "page" : undefined} title={folded ? label : undefined} aria-label={folded ? label : undefined}
@@ -81,7 +100,10 @@ function NavItem({ href, icon: Icon, label, on, count, todo, folded, onGo }: { h
         folded ? "justify-center px-0" : "px-3",
         on ? "bg-side-on font-semibold text-side-on-fg" : "text-side-fg hover:bg-side-hover active:bg-side-line",
       )}>
-      <HugeiconsIcon icon={Icon} className="size-5 shrink-0" aria-hidden />
+      {step ? (
+        // A journey page: its number in the order families move through them
+        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums", on ? "bg-side-on-fg text-side-on" : "border border-side-muted text-side-fg")}>{step}</span>
+      ) : <HugeiconsIcon icon={Icon} className="size-5 shrink-0" aria-hidden />}
       {!folded && <span className="min-w-0 flex-1 truncate">{label}</span>}
       {folded ? (
         todo && <span aria-hidden className="absolute top-2 right-3 size-2 rounded-pill bg-brand-accent" />
@@ -237,6 +259,25 @@ function placeOf(pathname: string) {
   return { group: "Set-up", title: "Set-up" };
 }
 
+/** The campus bar on the admissions pages, as Keyed's Admissions v2 header: All campuses, then each campus */
+function CampusBar() {
+  const { data: campuses } = useCampusNames();
+  const campus = useCampus();
+  const pick = usePickCampus();
+  if (!campuses || campuses.length < 2) return null;
+  return (
+    <div role="tablist" aria-label="Campus" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-pill bg-secondary p-0.5 [scrollbar-width:none]">
+      {[{ id: "", name: "All campuses" }, ...campuses].map((c) => (
+        <button key={c.id || "all"} type="button" role="tab" aria-selected={campus === c.id} onClick={() => pick(c.id)} title={c.name}
+          className={cn("h-8 shrink-0 rounded-pill px-3 text-small font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+            campus === c.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+          {c.name || "Unnamed campus"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The header on every page, as Keyed-frontend's: the menu button on phones, where you are, and who's signed in */
 function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname();
@@ -245,11 +286,15 @@ function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean })
   const { group, title } = placeOf(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-lg backdrop-saturate-150 sm:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 print:hidden items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-lg backdrop-saturate-150 sm:px-8">
       <button type="button" onClick={onMenu} aria-label="Open the menu" aria-expanded={menuOpen}
         className="grid size-11 shrink-0 place-items-center rounded-container border border-line text-fg transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:hidden">
         <HugeiconsIcon icon={Menu01Icon} className="size-5" aria-hidden />
       </button>
+      {isAdmissionsPage(pathname) ? (
+        // Admissions pages follow one campus, or all of them; a school with one campus has nothing to pick
+        <Suspense fallback={null}><CampusBar /></Suspense>
+      ) : (
       <nav aria-label="Breadcrumb" className="min-w-0">
         <ol className="flex min-w-0 items-center gap-2 text-small">
           <li className="text-fg-muted max-sm:hidden">{group}</li>
@@ -257,6 +302,7 @@ function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean })
           <li aria-current="page" className="truncate font-semibold text-fg">{title}</li>
         </ol>
       </nav>
+      )}
       <span className="flex-1" />
       {mounted && school && (
         <span className="hidden max-w-60 items-center gap-2 truncate rounded-pill bg-accent-soft px-3 py-1 text-caption font-semibold text-accent md:inline-flex">
@@ -320,21 +366,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queries}>
       <PrefsSync />
-      <div className="flex h-dvh overflow-hidden bg-canvas text-fg">
+      {/* Printing (a family file's PDF) shows the page alone, at full length */}
+      <div className="flex h-dvh overflow-hidden bg-canvas text-fg print:block print:h-auto print:overflow-visible">
         {open && <button type="button" aria-label="Close the menu" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-canvas/60 backdrop-blur-xs lg:hidden" />}
         <aside aria-label="Menu"
-          className={cn("z-50 shrink-0 transition-[width,translate] duration-200 lg:relative",
+          className={cn("z-50 print:hidden shrink-0 transition-[width,translate] duration-200 lg:relative",
             folded ? "lg:w-19" : "lg:w-68",
             "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[min(19rem,88vw)] max-lg:shadow-float",
             open ? "max-lg:translate-x-0" : "max-lg:invisible max-lg:-translate-x-full")}>
           {/* Phones never get the icon rail */}
-          <div className="contents lg:hidden"><SideMenu folded={false} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
-          <div className="contents max-lg:hidden"><SideMenu folded={folded} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
+          {/* The menu and header read the URL, which a page like /admission/families/<id> only knows at request time */}
+          <Suspense fallback={<div className="h-full bg-side" />}>
+            <div className="contents lg:hidden"><SideMenu folded={false} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
+            <div className="contents max-lg:hidden"><SideMenu folded={folded} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
+          </Suspense>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar onMenu={() => setOpen(true)} menuOpen={open} />
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col print:block">
+          <Suspense fallback={<div className="h-16 shrink-0 border-b border-line print:hidden" />}><TopBar onMenu={() => setOpen(true)} menuOpen={open} /></Suspense>
+          <div className="flex min-h-0 flex-1 flex-col print:block">{children}</div>
         </div>
         <Toaster />
       </div>

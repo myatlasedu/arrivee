@@ -1,7 +1,14 @@
-import { redirect } from "next/navigation";
-import { JOURNEY_PATH } from "@/lib/setup-sections";
+import type { Metadata } from "next";
+import { AdmissionsHome } from "@/components/admissions/home";
+import { PageBody } from "@/components/setup/section-page";
 
-// The admissions team starts at the journey builder
-export default function AdmissionHome() {
-  redirect(JOURNEY_PATH);
+export const metadata: Metadata = { title: "Home" };
+
+// The admissions team starts at Home: every campus's admissions at a glance
+export default function Page() {
+  return (
+    <PageBody>
+      <AdmissionsHome />
+    </PageBody>
+  );
 }

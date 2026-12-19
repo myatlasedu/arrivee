@@ -31,7 +31,7 @@ const LOADS: Partial<Record<SectionSlug, (() => Promise<unknown>)[]>> = {
 export function PageBody({ children }: { children: React.ReactNode }) {
   return (
     // `relative` keeps visually hidden labels and file inputs inside the scrolling panel
-    <main className="relative min-w-0 flex-1 overflow-y-auto bg-canvas [scrollbar-width:thin]">
+    <main className="relative min-w-0 flex-1 overflow-y-auto bg-canvas [scrollbar-width:thin] print:overflow-visible">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:py-10">
         {/* Lists read the clock (React Query), so they render per visit, not at build time */}
         <Suspense fallback={<ListSkeleton />}>{children}</Suspense>
