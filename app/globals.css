@@ -240,6 +240,8 @@
   --color-input: var(--input);
   --color-ring: var(--focus-ring);
   --color-black: var(--black);
+  /* Always white, whatever the theme: behind a QR code so any scanner reads it */
+  --color-paper: var(--white);
   --color-side: var(--side-bg);
   --color-side-fg: var(--side-fg);
   --color-side-muted: var(--side-fg-muted);

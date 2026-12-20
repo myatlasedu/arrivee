@@ -26,13 +26,15 @@ export type SectionSlug = (typeof SECTIONS)[number]["slug"];
  * get folders of their own beside it). Each set-up page is its own folder: /admission/setup/<slug>.
  */
 export const ADMISSION_PATH = "/admission";
+/** The gate: guards, reception and the admin checking visitors in and out */
+export const GATE_PATH = "/gate";
 export const SETUP_PATH = `${ADMISSION_PATH}/setup`;
 export const JOURNEY_PATH = `${SETUP_PATH}/journey`;
 export const sectionPath = (slug: SectionSlug) => `${SETUP_PATH}/${slug}`;
 export const ACCOUNT_PATHS = { settings: `${ADMISSION_PATH}/settings`, profile: `${ADMISSION_PATH}/profile`, preferences: `${ADMISSION_PATH}/preferences` } as const;
 
 /** The admissions team's own pages (Home and, later, leads, applications and visits): they follow the header's campus bar */
-export const isAdmissionsPage = (pathname: string) => !pathname.startsWith(SETUP_PATH) && !Object.values(ACCOUNT_PATHS).includes(pathname as (typeof ACCOUNT_PATHS)[keyof typeof ACCOUNT_PATHS]);
+export const isAdmissionsPage = (pathname: string) => pathname.startsWith(ADMISSION_PATH) && !pathname.startsWith(SETUP_PATH) && !Object.values(ACCOUNT_PATHS).includes(pathname as (typeof ACCOUNT_PATHS)[keyof typeof ACCOUNT_PATHS]);
 
 const PEOPLE = { counsellor: "counsellors", guard: "gate-guards", reception: "reception" } as const;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { JOURNEY_PATH } from "@/lib/setup-sections";
+import { GATE_PATH, JOURNEY_PATH } from "@/lib/setup-sections";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { zodRule } from "@/lib/form";
 import { loginSchema, type LoginInput } from "@/schemas/auth.schema";
+import { getDesk } from "@/api/gate.api";
 import { signIn } from "@/services/auth.service";
 
 const input =
@@ -29,8 +30,9 @@ export function LoginForm() {
   const onSubmit = handleSubmit(async (values) => {
     try {
       await signIn(values.email.trim().toLowerCase(), values.password);
-      // The set-up page loads the school
-      router.push(JOURNEY_PATH);
+      // Gate guards and reception work at the gate; the school admin starts at the journey builder (it loads the school)
+      const desk = await getDesk().catch(() => null);
+      router.push(desk && desk.role !== "admin" ? GATE_PATH : JOURNEY_PATH);
     } catch (e) {
       setServerError((e as Error).message);
     }

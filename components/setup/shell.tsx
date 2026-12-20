@@ -5,13 +5,13 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ArrowLeftDoubleIcon, ArrowRight01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Logout01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeftDoubleIcon, ArrowRight01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, QrCodeIcon, UserAdd01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Logout01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { initialsOf } from "@/components/account/ui";
 import { BrandMark } from "@/components/auth/brand-mark";
 import { btnSolid, useMounted } from "@/components/setup/ui";
 import { emailsOf } from "@/lib/email";
 import { applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
-import { ACCOUNT_PATHS, ADMISSION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
+import { ACCOUNT_PATHS, ADMISSION_PATH, GATE_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
 import { getPrefs, getProfile, PREFS_QUERY_KEY, PROFILE_KEY } from "@/services/account.service";
 import { useCampus, usePickCampus } from "@/services/admissions.service";
@@ -54,7 +54,9 @@ function hintOf(slug: SectionSlug, d: Data): { count?: number; todo?: boolean } 
 }
 
 /** The menu, as Keyed-frontend's admission menu: groups of pages, each a white pill when it's the one you're on */
-const NAV: { group: string; items: { href: string; label: string; icon: IconSvgElement; slug?: SectionSlug; step?: number }[] }[] = [
+type NavGroup = { group: string; items: { href: string; label: string; icon: IconSvgElement; slug?: SectionSlug; step?: number }[] };
+
+const NAV: NavGroup[] = [
   {
     group: "Overview",
     items: [
@@ -75,6 +77,26 @@ const NAV: { group: string; items: { href: string; label: string; icon: IconSvgE
   { group: "Journey", items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon }] },
   { group: "Your school", items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], slug: s.slug })) },
 ];
+
+/** The gate's menu: guards, reception and the admin at the desk, after myaisee's visitor app */
+const GATE_NAV: NavGroup[] = [
+  {
+    group: "Gate",
+    items: [
+      { href: GATE_PATH, label: "Today", icon: DashboardSquare01Icon },
+      { href: `${GATE_PATH}/scan`, label: "Scan a pass", icon: QrCodeIcon },
+      { href: `${GATE_PATH}/add`, label: "Add a visitor", icon: UserAdd01Icon },
+      { href: `${GATE_PATH}/visitors`, label: "Visitors", icon: UserGroupIcon },
+    ],
+  },
+];
+
+/** Each area of the app: its menu, its home, and where the signed-in person's card opens */
+export type Area = "admission" | "gate";
+const AREAS: Record<Area, { nav: NavGroup[]; home: string; account: string; label: string }> = {
+  admission: { nav: NAV, home: JOURNEY_PATH, account: ACCOUNT_PATHS.settings, label: "School admin" },
+  gate: { nav: GATE_NAV, home: GATE_PATH, account: `${GATE_PATH}/profile`, label: "Gate" },
+};
 
 /** Folded to the icon rail or not; kept for next time on this device */
 const FOLD = "arrivee-menu-folded";
@@ -135,7 +157,8 @@ export function useSignOut() {
 }
 
 /** The dark side menu: the logo and the fold button, who's signed in, a menu search, then Journey and every part of Your school */
-function SideMenu({ folded, onFold: fold, onGo, onClose }: { folded: boolean; onFold: () => void; onGo: () => void; onClose: () => void }) {
+function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; folded: boolean; onFold: () => void; onGo: () => void; onClose: () => void }) {
+  const A = AREAS[area];
   const pathname = usePathname();
   const mounted = useMounted();
   const d = useSetup();
@@ -148,12 +171,12 @@ function SideMenu({ folded, onFold: fold, onGo, onClose }: { folded: boolean; on
   const who = profile?.name || profile?.email || school;
   const needle = find.trim().toLowerCase();
 
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
+  const groups = A.nav.map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
 
   return (
     <div className="flex h-full flex-col bg-side text-side-fg">
       <div className={cn("relative flex h-20 shrink-0 items-center gap-3", folded ? "justify-center px-4" : "px-5")}>
-        <Link href={JOURNEY_PATH} onClick={onGo} aria-label="Arrivee, journey builder" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
+        <Link href={A.home} onClick={onGo} aria-label="Arrivee, home" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
           <BrandMark className="size-10" />
           {!folded && <span className="text-h3 font-bold tracking-tight">Arrivee</span>}
         </Link>
@@ -169,8 +192,8 @@ function SideMenu({ folded, onFold: fold, onGo, onClose }: { folded: boolean; on
       </div>
 
       {/* Who's signed in: opens their Settings, as Keyed's */}
-      <Link href={ACCOUNT_PATHS.settings} onClick={onGo} title={folded ? who : "Your settings and profile"} aria-label={folded ? `${who}, settings` : undefined}
-        aria-current={pathname === ACCOUNT_PATHS.settings ? "page" : undefined}
+      <Link href={A.account} onClick={onGo} title={folded ? who : "Your settings and profile"} aria-label={folded ? `${who}, settings` : undefined}
+        aria-current={pathname === A.account ? "page" : undefined}
         className={cn("group mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-pill bg-side-hover py-2 transition-colors duration-150 hover:bg-side-line", pill, folded ? "justify-center px-2" : "px-3")}>
         <span aria-hidden className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-pill bg-side-on text-caption font-bold text-side-on-fg">
           {profile?.photo_url ? (
@@ -182,7 +205,7 @@ function SideMenu({ folded, onFold: fold, onGo, onClose }: { folded: boolean; on
           <>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-small font-semibold">{mounted ? who : ""}</span>
-              <span className="truncate text-caption text-side-muted">{profile?.role || "School admin"}</span>
+              <span className="truncate text-caption text-side-muted">{profile?.role || A.label}</span>
             </span>
             <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-side-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
           </>
@@ -251,11 +274,13 @@ function Toaster() {
 const ACCOUNT: Record<string, string> = { [ACCOUNT_PATHS.settings]: "Settings", [ACCOUNT_PATHS.profile]: "Profile", [ACCOUNT_PATHS.preferences]: "Preferences" };
 
 function placeOf(pathname: string) {
-  if (ACCOUNT[pathname]) return { group: "Account", title: ACCOUNT[pathname] };
-  for (const g of NAV) {
+  if (ACCOUNT[pathname] || pathname === `${GATE_PATH}/profile`) return { group: "Account", title: ACCOUNT[pathname] ?? "Profile" };
+  for (const g of [...NAV, ...GATE_NAV]) {
     const item = g.items.find((i) => i.href === pathname);
     if (item) return { group: g.group, title: item.label };
   }
+  if (pathname.startsWith(`${GATE_PATH}/visitors/`)) return { group: "Gate", title: "Visitor pass" };
+  if (pathname.startsWith(`${GATE_PATH}/add/`)) return { group: "Gate", title: "Add a visitor" };
   return { group: "Set-up", title: "Set-up" };
 }
 
@@ -279,7 +304,7 @@ function CampusBar() {
 }
 
 /** The header on every page, as Keyed-frontend's: the menu button on phones, where you are, and who's signed in */
-function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname();
   const mounted = useMounted();
   const school = useSetup((s) => s.school?.name);
@@ -310,7 +335,7 @@ function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean })
           <span className="truncate">{school}</span>
         </span>
       )}
-      <span className="rounded-pill bg-sunken px-3 py-1 text-caption font-semibold text-fg-muted">School admin</span>
+      <span className="rounded-pill bg-sunken px-3 py-1 text-caption font-semibold text-fg-muted">{AREAS[area].label}</span>
     </header>
   );
 }
@@ -339,7 +364,8 @@ function PrefsSync() {
   return null;
 }
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+/** The app's frame: the side menu, the header and the page. area picks the menu (the admissions team, or the gate). */
+export function AdminShell({ area = "admission", children }: { area?: Area; children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [folded, setFolded] = useFolded();
@@ -377,13 +403,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {/* Phones never get the icon rail */}
           {/* The menu and header read the URL, which a page like /admission/families/<id> only knows at request time */}
           <Suspense fallback={<div className="h-full bg-side" />}>
-            <div className="contents lg:hidden"><SideMenu folded={false} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
-            <div className="contents max-lg:hidden"><SideMenu folded={folded} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
+            <div className="contents lg:hidden"><SideMenu area={area} folded={false} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
+            <div className="contents max-lg:hidden"><SideMenu area={area} folded={folded} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
           </Suspense>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col print:block">
-          <Suspense fallback={<div className="h-16 shrink-0 border-b border-line print:hidden" />}><TopBar onMenu={() => setOpen(true)} menuOpen={open} /></Suspense>
+          <Suspense fallback={<div className="h-16 shrink-0 border-b border-line print:hidden" />}><TopBar area={area} onMenu={() => setOpen(true)} menuOpen={open} /></Suspense>
           <div className="flex min-h-0 flex-1 flex-col print:block">{children}</div>
         </div>
         <Toaster />
