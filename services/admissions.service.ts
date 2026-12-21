@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  addChild, addNote, assignLeads, createLead, getLeadOptions, getLeadReport, getLeadSettings, leadStep, saveLeadSettings, type LeadStep, deleteApplication, deleteFamily, deleteNote, deskPayment, getDailyReport, getFamily, getLeadSummary, getNavCounts,
+  addChild, addNote, assignLeads, createLead, getAdmissionsAnalytics, getFamilyCards, getLeadOptions, getLeadReport, getLeadSettings, leadStep, saveLeadSettings, type LeadStep, deleteApplication, deleteFamily, deleteNote, deskPayment, getDailyReport, getFamily, getLeadSummary, getNavCounts,
   getOverview, getStages, listVisits, reviewDocument, reviewPayment, saveStep, updateApplication, updateLead, visitAction,
   type ChildInput, type LeadInput, type VisitAction,
 } from "@/api/admissions.api";
@@ -22,6 +22,8 @@ export const admissionKeys = {
   leadOptions: ["admissions", "lead-options"] as const,
   leadSettings: ["admissions", "lead-settings"] as const,
   leadReport: (campus: string) => ["admissions", "lead-report", campus] as const,
+  analytics: (campus: string) => ["admissions", "analytics", campus] as const,
+  familyCards: (campus: string, q: string, page: number) => ["admissions", "family-cards", campus, q, page] as const,
   family: (id: number) => ["admissions", "family", id] as const,
   applications: ["admissions", "applications"] as const,
   stages: (campus: string) => ["admissions", "stages", campus] as const,
@@ -105,6 +107,15 @@ export function useAssignLeads() {
 export function useSaveLeadSettings() {
   const onSuccess = useRefresh();
   return useMutation({ mutationFn: saveLeadSettings, onSuccess });
+}
+
+export function useAdmissionsAnalytics() {
+  const campus = useCampus();
+  return useQuery({ queryKey: admissionKeys.analytics(campus), queryFn: () => getAdmissionsAnalytics(campus), staleTime: 60_000, placeholderData: keepPreviousData });
+}
+
+export function useFamilyCards(campus: string, q: string, page: number, pageSize: number) {
+  return useQuery({ queryKey: admissionKeys.familyCards(campus, q, page), queryFn: () => getFamilyCards(campus, q, page, pageSize), staleTime: 30_000, placeholderData: keepPreviousData });
 }
 
 export function useStages() {

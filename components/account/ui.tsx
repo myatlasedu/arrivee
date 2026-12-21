@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { ArrowRight01Icon, LockIcon } from "@hugeicons/core-free-icons";
+import { Bone, useMounted } from "@/components/setup/ui";
 import { cn } from "@/lib/utils";
 
 /*
@@ -12,9 +13,11 @@ import { cn } from "@/lib/utils";
 
 /** The scrolling page under the shell's header, as wide as every other page (PageBody) */
 export function AccountPage({ children }: { children: React.ReactNode }) {
+  // As PageBody: data the side menu already has must not show before the page has hydrated
+  const mounted = useMounted();
   return (
     <main className="relative min-w-0 flex-1 overflow-y-auto bg-canvas [scrollbar-width:thin]">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-8 lg:py-10">{children}</div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-8 lg:py-10">{mounted ? children : <Bone className="h-96" />}</div>
     </main>
   );
 }

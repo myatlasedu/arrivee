@@ -1,3 +1,4 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPage, http, type PageQuery } from "@/lib/http";
 import { stageKey, stageLabel } from "@/services/grade.service";
 import type { VisitSlot } from "@/store/setup.store";
@@ -23,8 +24,8 @@ const toSlot = (dto: SlotDto): VisitSlot => ({
 const stageBody = (stage: VisitSlot["stage"]) => (stage ? stageKey(stage) : "");
 
 /** From today on, each with the id of its campus */
-export async function listSlots() {
-  const { data } = await http.get<SlotDto[]>("/arrivee/visit-slots/");
+export async function listSlots(campus?: string) {
+  const { data } = await http.get<SlotDto[]>("/arrivee/visit-slots/", { params: { campus: campus || undefined } });
   return data.map((dto) => ({ campusId: String(dto.campus), slot: toSlot(dto) }));
 }
 
@@ -51,4 +52,30 @@ export async function updateSlot(campusId: string, slot: VisitSlot) {
 /** Refused while a family is booked on it */
 export async function deleteSlot(id: string) {
   await http.delete(`/arrivee/visit-slots/${id}/`);
+}
+
+/* React Query, for the counsellor's Calendar and slots. The key is the admin's list's too, so a change in one reloads the other. */
+
+const slotsKey = ["visit-slots"] as const;
+
+/** Every slot from today on, at one campus or all of the person's campuses */
+export const useSlots = (campus: string) =>
+  useQuery({ queryKey: [...slotsKey, "calendar", campus], queryFn: () => listSlots(campus), staleTime: 60_000, placeholderData: keepPreviousData });
+
+/** Adds a slot (no id) or saves one */
+export function useSaveSlot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ campusId, slot }: { campusId: string; slot: VisitSlot }) => {
+      if (slot.id) return updateSlot(campusId, slot);
+      const { skipped } = await createSlots({ ...slot, campusId, dates: [slot.date], times: [slot.start] });
+      if (skipped) throw new Error("There's already a slot at this gate at that time.");
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: slotsKey }),
+  });
+}
+
+export function useRemoveSlot() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: deleteSlot, onSuccess: () => qc.invalidateQueries({ queryKey: slotsKey }) });
 }

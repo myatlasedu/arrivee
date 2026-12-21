@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { File01Icon } from "@hugeicons/core-free-icons";
 import { pageApplications, type ApplicationRow } from "@/api/admissions.api";
 import { familyHref } from "@/components/admissions/leads";
@@ -24,8 +24,10 @@ export function ApplicationsPage() {
   const stages = useStages();
   const remove = useDeleteApplications();
   const notify = useSetup((s) => s.notify);
-  const [stage, setStage] = useState("all");
-  const [step, setStep] = useState("all");
+  // Analytics links here with a step already picked
+  const asked = useSearchParams();
+  const [stage, setStage] = useState(asked.get("stage") || "all");
+  const [step, setStep] = useState(asked.get("step") || "all");
   const [status, setStatus] = useState("all");
   const steps = stages.data?.flatMap((g) => g.steps) ?? [];
   const stepTitle = (id: string) => steps.find((s) => s.id === id)?.title ?? id;

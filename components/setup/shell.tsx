@@ -46,7 +46,7 @@ const COUNTS: Partial<Record<SectionSlug, NavCount>> = {
 /** `count`: the live figure an item shows at its right, only where a number means something (most items show none) */
 type NavCount = keyof NavCounts | "pending" | "on_site";
 /** adminOnly: the school's set-up, which counsellors don't change, so their menu leaves it out */
-type NavGroup = { group: string; adminOnly?: boolean; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
+type NavGroup = { group: string; adminOnly?: boolean; counsellorOnly?: boolean; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
 
 const NAV: NavGroup[] = [
   {
@@ -67,6 +67,10 @@ const NAV: NavGroup[] = [
       { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4, count: "joining" },
     ],
   },
+  { group: "People", items: [{ href: `${ADMISSION_PATH}/families`, label: "Families", icon: UserMultipleIcon }] },
+  { group: "Insight", items: [{ href: `${ADMISSION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon }] },
+  // The admin keeps slots under Your school
+  { group: "Set-up", counsellorOnly: true, items: [{ href: `${ADMISSION_PATH}/slots`, label: "Calendar and slots", icon: Calendar03Icon, count: "visit_slots" }] },
   { group: "Journey", adminOnly: true, items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
   { group: "Your school", adminOnly: true, items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], count: COUNTS[s.slug] })) },
 ];
@@ -186,8 +190,10 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const desk = useQuery({ queryKey: gateKeys.today("reception"), queryFn: () => getToday("reception"), enabled: area === "reception", staleTime: 30_000, refetchInterval: 60_000 });
   // Admissions' figures: one call for the whole menu
   const nav = useNavCounts(area === "admission");
-  const counts: Partial<Record<NavCount, number>> = { ...nav.data, pending: desk.data?.pending || undefined, on_site: desk.data?.on_site || undefined };
-  const { data: me } = useMe();
+  const counts: Partial<Record<NavCount, number>> = mounted ? { ...nav.data, pending: desk.data?.pending || undefined, on_site: desk.data?.on_site || undefined } : {};
+  // Nothing fetched shows until the menu has hydrated: it could already be here, and the server sent the menu without it
+  const { data: signedIn } = useMe();
+  const me = mounted ? signedIn : undefined;
   // A school admin has no staff name: their email stands in
   const who = me?.user.name || me?.user.email || "";
   const needle = find.trim().toLowerCase();
@@ -195,7 +201,7 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const admin = me?.user.desk === "admin";
   // The logo opens the journey builder for the admin, Home for a counsellor
   const home = area === "admission" && !admin ? ADMISSION_PATH : A.home;
-  const groups = A.nav.filter((g) => admin || !g.adminOnly).map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
+  const groups = A.nav.filter((g) => (admin || !g.adminOnly) && (!g.counsellorOnly || me?.user.desk === "counsellor")).map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
 
   return (
     <div className="flex h-full flex-col bg-side text-side-fg">
@@ -311,7 +317,8 @@ function CampusBar() {
   const { data: campuses } = useCampusNames();
   const campus = useCampus();
   const pick = usePickCampus();
-  if (!campuses || campuses.length < 2) return null;
+  const mounted = useMounted();
+  if (!mounted || !campuses || campuses.length < 2) return null;
   return (
     <div role="tablist" aria-label="Campus" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-pill bg-secondary p-0.5 [scrollbar-width:none]">
       {[{ id: "", name: "All campuses" }, ...campuses].map((c) => (
@@ -329,7 +336,8 @@ function CampusBar() {
 function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname();
   const mounted = useMounted();
-  const me = useMe().data;
+  const signedIn = useMe().data;
+  const me = mounted ? signedIn : undefined;
   const school = me?.school?.name;
   const { group, title } = placeOf(pathname);
 

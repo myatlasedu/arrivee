@@ -81,7 +81,7 @@ export function Two({ top, sub }: { top: React.ReactNode; sub?: React.ReactNode 
 }
 
 /** "Showing 1 to 25 of 307", then Previous, up to five page numbers and Next. Hidden when everything fits on one page. */
-function Pager({ total, page, onPage }: { total: number; page: number; onPage: (p: number) => void }) {
+export function Pager({ total, page, onPage }: { total: number; page: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (total <= PAGE_SIZE && page === 1) return null;
   const from = total ? (page - 1) * PAGE_SIZE + 1 : 0;

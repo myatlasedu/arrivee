@@ -19,8 +19,8 @@ import { fullName, nameParts, STAGES, useSetup, type Campus, type Member, type V
 
 const star = <span className="text-error"> *</span>;
 const today = () => new Date().toLocaleDateString("en-CA");
-const dayLabel = (date: string) => new Date(`${date}T00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-const timeLabel = (time: string) => new Date(`2000-01-01T${time}`).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+export const dayLabel = (date: string) => new Date(`${date}T00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+export const timeLabel = (time: string) => new Date(`2000-01-01T${time}`).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 const endOf = (slot: Pick<VisitSlot, "start" | "minutes">) => {
   const [h, m] = slot.start.split(":").map(Number);
   const end = h! * 60 + m! + slot.minutes;
@@ -29,7 +29,7 @@ const endOf = (slot: Pick<VisitSlot, "start" | "minutes">) => {
 const counsellorsAt = (team: Member[], campusId: string) => team.filter((m) => m.role === "counsellor" && m.campusId === campusId);
 
 /** Counsellors to host, as checkboxes; none ticked = any counsellor at the campus */
-function Hosts({ people, value, onChange }: { people: Member[]; value: string[]; onChange: (ids: string[]) => void }) {
+export function Hosts({ people, value, onChange }: { people: Member[]; value: string[]; onChange: (ids: string[]) => void }) {
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="mb-1 text-small text-fg">Hosted by</legend>

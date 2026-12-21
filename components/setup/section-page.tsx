@@ -7,7 +7,7 @@ import { rememberSavedEmails } from "@/components/setup/emails";
 import { Inspector } from "@/components/setup/inspector";
 import { LoadProblem } from "@/components/setup/shell";
 import { Drawer } from "@/components/setup/sheet-form";
-import { Bone, btnSolid } from "@/components/setup/ui";
+import { Bone, btnSolid, useMounted } from "@/components/setup/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/http";
 import { pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
@@ -28,14 +28,18 @@ const LOADS: Partial<Record<SectionSlug, (() => Promise<unknown>)[]>> = {
   emails: [loadYears, loadGrades, loadTeam, () => loadJourney().then(rememberSavedEmails)],
 };
 
-/** The scrolling white page every set-up list sits on */
+/**
+ * The scrolling page under the header. Its content waits for the browser: the side menu's data (who is signed in, the
+ * campuses) can arrive before the page has hydrated, and then it wouldn't match the loading state the server sent.
+ */
 export function PageBody({ children }: { children: React.ReactNode }) {
+  const mounted = useMounted();
   return (
     // `relative` keeps visually hidden labels and file inputs inside the scrolling panel
     <main className="relative min-w-0 flex-1 overflow-y-auto bg-canvas [scrollbar-width:thin] print:overflow-visible">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:py-10">
         {/* Lists read the clock (React Query), so they render per visit, not at build time */}
-        <Suspense fallback={<ListSkeleton />}>{children}</Suspense>
+        <Suspense fallback={<ListSkeleton />}>{mounted ? children : <ListSkeleton />}</Suspense>
       </div>
     </main>
   );

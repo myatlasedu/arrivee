@@ -51,6 +51,39 @@ export async function getDailyReport(campus: string) {
   return data;
 }
 
+/* ---------- Analytics ---------- */
+
+export type Bar = { label: string; value: number };
+export type AdmissionsAnalytics = {
+  applications: number; enrolled: number;
+  /** The published journey's steps: how many children have finished each, and how many are on it now */
+  steps: { step: string; stage: string; label: string; reached: number; here: number }[];
+  classes: Bar[]; programmes: Bar[]; heard: Bar[]; sources: Bar[];
+  fees: { amount: string; approved: number; to_check: number; not_accepted: number; methods: Bar[] };
+  /** null when one campus is picked */
+  campuses: { campus_id: number; name: string; leads: number; applications: number; submitted: number; fee: number; visit: number; enrolled: number; dropped: number }[] | null;
+};
+
+export async function getAdmissionsAnalytics(campus: string) {
+  const { data } = await http.get<AdmissionsAnalytics>("/arrivee/admissions/analytics/", { params: { campus_id: campus || undefined } });
+  return data;
+}
+
+/* ---------- Families: the cards (People) ---------- */
+
+export type FamilyCard = {
+  id: number; parent: string; locality: string; last_activity: string;
+  children: { id: number; child: string; grade: string; campus_name: string; label: string; status: string; step: number; steps_total: number }[];
+};
+
+/** Families with a child applying or joined, furthest along first */
+export async function getFamilyCards(campus: string, q: string, page: number, pageSize: number) {
+  const { data } = await http.get<{ count: number; children_total: number; results: FamilyCard[] }>("/arrivee/admissions/families/profiles/", {
+    params: { campus: campus || undefined, q: q || undefined, page, page_size: pageSize },
+  });
+  return data;
+}
+
 /* ---------- Families: leads, the family file, children, notes ---------- */
 
 export type LeadRow = {
