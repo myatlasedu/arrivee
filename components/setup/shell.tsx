@@ -45,7 +45,8 @@ const COUNTS: Partial<Record<SectionSlug, NavCount>> = {
 /** The menu, as Keyed-frontend's admission menu: groups of pages, each a white pill when it's the one you're on */
 /** `count`: the live figure an item shows at its right, only where a number means something (most items show none) */
 type NavCount = keyof NavCounts | "pending" | "on_site";
-type NavGroup = { group: string; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
+/** adminOnly: the school's set-up, which counsellors don't change, so their menu leaves it out */
+type NavGroup = { group: string; adminOnly?: boolean; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
 
 const NAV: NavGroup[] = [
   {
@@ -66,8 +67,8 @@ const NAV: NavGroup[] = [
       { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4, count: "joining" },
     ],
   },
-  { group: "Journey", items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
-  { group: "Your school", items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], count: COUNTS[s.slug] })) },
+  { group: "Journey", adminOnly: true, items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
+  { group: "Your school", adminOnly: true, items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], count: COUNTS[s.slug] })) },
 ];
 
 /** The gate's menu: guards, reception and the admin at the desk, after myaisee's visitor app */
@@ -191,12 +192,15 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const who = me?.user.name || me?.user.email || "";
   const needle = find.trim().toLowerCase();
 
-  const groups = A.nav.map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
+  const admin = me?.user.desk === "admin";
+  // The logo opens the journey builder for the admin, Home for a counsellor
+  const home = area === "admission" && !admin ? ADMISSION_PATH : A.home;
+  const groups = A.nav.filter((g) => admin || !g.adminOnly).map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
 
   return (
     <div className="flex h-full flex-col bg-side text-side-fg">
       <div className={cn("relative flex h-20 shrink-0 items-center gap-3", folded ? "justify-center px-4" : "px-5")}>
-        <Link href={A.home} onClick={onGo} aria-label="Arrivee, home" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
+        <Link href={home} onClick={onGo} aria-label="Arrivee, home" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
           <BrandMark className="size-10" />
           {!folded && <span className="text-h3 font-bold tracking-tight">Arrivee</span>}
         </Link>
@@ -325,7 +329,8 @@ function CampusBar() {
 function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname();
   const mounted = useMounted();
-  const school = useMe().data?.school?.name;
+  const me = useMe().data;
+  const school = me?.school?.name;
   const { group, title } = placeOf(pathname);
 
   return (
@@ -353,7 +358,7 @@ function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; me
           <span className="truncate">{school}</span>
         </span>
       )}
-      <span className="rounded-pill bg-sunken px-3 py-1 text-caption font-semibold text-fg-muted">{AREAS[area].label}</span>
+      <span className="rounded-pill bg-sunken px-3 py-1 text-caption font-semibold text-fg-muted">{area === "admission" && me?.user.desk === "counsellor" ? me.user.role : AREAS[area].label}</span>
     </header>
   );
 }
