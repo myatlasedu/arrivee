@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  addChild, addNote, createLead, deleteApplication, deleteFamily, deleteNote, deskPayment, getDailyReport, getFamily, getLeadSummary,
+  addChild, addNote, assignLeads, createLead, getLeadOptions, getLeadReport, getLeadSettings, leadStep, saveLeadSettings, type LeadStep, deleteApplication, deleteFamily, deleteNote, deskPayment, getDailyReport, getFamily, getLeadSummary, getNavCounts,
   getOverview, getStages, listVisits, reviewDocument, reviewPayment, saveStep, updateApplication, updateLead, visitAction,
   type ChildInput, type LeadInput, type VisitAction,
 } from "@/api/admissions.api";
@@ -14,10 +14,14 @@ import { listGrades } from "@/services/grade.service";
 
 export const admissionKeys = {
   all: ["admissions"] as const,
+  counts: ["admissions", "counts"] as const,
   overview: (campus: string) => ["admissions", "overview", campus] as const,
   dailyReport: (campus: string) => ["admissions", "daily-report", campus] as const,
   leads: ["admissions", "leads"] as const,
   leadSummary: (campus: string) => ["admissions", "lead-summary", campus] as const,
+  leadOptions: ["admissions", "lead-options"] as const,
+  leadSettings: ["admissions", "lead-settings"] as const,
+  leadReport: (campus: string) => ["admissions", "lead-report", campus] as const,
   family: (id: number) => ["admissions", "family", id] as const,
   applications: ["admissions", "applications"] as const,
   stages: (campus: string) => ["admissions", "stages", campus] as const,
@@ -31,9 +35,9 @@ function useRefresh() {
 }
 
 /** The campus picked in the header ("" = every campus). A school with one campus is always on it. */
-export function useCampus() {
+export function useCampus(enabled = true) {
   const picked = useSearchParams().get("campus") ?? "";
-  const { data: campuses } = useCampusNames();
+  const { data: campuses } = useCampusNames(enabled);
   return campuses?.length === 1 ? campuses[0].id : picked;
 }
 
@@ -51,6 +55,18 @@ export const campusHref = (path: string, campus: string, query = "") => {
   return qs.size ? `${path}?${qs}` : path;
 };
 
+/** The side menu's numbers. `enabled`: only in the admissions area (the gate and reception can't read them).
+ *  AdminShell asks again after every saved change; coming back to the tab does too. */
+export function useNavCounts(enabled: boolean) {
+  const campus = useCampus(enabled);
+  // Waits for the campuses: a school with one campus is always on it
+  const { isFetched } = useCampusNames(enabled);
+  return useQuery({
+    queryKey: [...admissionKeys.counts, campus], queryFn: () => getNavCounts(campus), enabled: enabled && isFetched,
+    staleTime: 60_000, refetchOnWindowFocus: true, placeholderData: keepPreviousData,
+  });
+}
+
 export function useOverview() {
   const campus = useCampus();
   return useQuery({ queryKey: admissionKeys.overview(campus), queryFn: () => getOverview(campus), staleTime: 60_000, placeholderData: keepPreviousData });
@@ -64,6 +80,31 @@ export function useDailyReport() {
 export function useLeadSummary() {
   const campus = useCampus();
   return useQuery({ queryKey: admissionKeys.leadSummary(campus), queryFn: () => getLeadSummary(campus), staleTime: 60_000, placeholderData: keepPreviousData });
+}
+
+/** Choices for working leads, and the counsellors with how many open leads each has */
+export const useLeadOptions = () => useQuery({ queryKey: admissionKeys.leadOptions, queryFn: getLeadOptions, staleTime: 5 * 60_000 });
+export const useLeadSettings = () => useQuery({ queryKey: admissionKeys.leadSettings, queryFn: getLeadSettings, staleTime: 5 * 60_000 });
+
+export function useLeadReport() {
+  const campus = useCampus();
+  return useQuery({ queryKey: admissionKeys.leadReport(campus), queryFn: () => getLeadReport(campus), staleTime: 60_000, placeholderData: keepPreviousData });
+}
+
+export function useLeadStep() {
+  const onSuccess = useRefresh();
+  return useMutation({ mutationFn: ({ id, step }: { id: number; step: LeadStep }) => leadStep(id, step), onSuccess });
+}
+
+export function useAssignLeads() {
+  const onSuccess = useRefresh();
+  return useMutation({ mutationFn: ({ ids, counsellor }: { ids: number[]; counsellor: number | null }) => assignLeads(ids, counsellor), onSuccess });
+}
+
+/** Points change every lead's total */
+export function useSaveLeadSettings() {
+  const onSuccess = useRefresh();
+  return useMutation({ mutationFn: saveLeadSettings, onSuccess });
 }
 
 export function useStages() {

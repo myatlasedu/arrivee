@@ -8,7 +8,8 @@ import { AccountPage, PageTitle, panel } from "@/components/account/ui";
 import { Bone, btn, btnSolid } from "@/components/setup/ui";
 import { ACCENTS, applyPrefs, DEFAULT_PREFS, prefersDark, rememberPrefs, THEMES, type Prefs } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
-import { getPrefs, getProfile, PREFS_QUERY_KEY, PROFILE_KEY, savePrefs } from "@/services/account.service";
+import { getPrefs, PREFS_QUERY_KEY, savePrefs } from "@/services/account.service";
+import { useMe } from "@/services/auth.service";
 
 const THEME_ICON = { light: Sun03Icon, dark: Moon02Icon, system: ComputerIcon };
 
@@ -25,7 +26,7 @@ const onMedia = (cb: () => void) => {
 export function PreferencesScreen() {
   const qc = useQueryClient();
   const { data: saved, error, refetch } = useQuery({ queryKey: PREFS_QUERY_KEY, queryFn: getPrefs, staleTime: 5 * 60_000 });
-  const { data: me } = useQuery({ queryKey: PROFILE_KEY, queryFn: getProfile, staleTime: 5 * 60_000 });
+  const me = useMe().data?.user;
   const [draft, setDraft] = useState<Prefs>();
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -65,7 +66,7 @@ export function PreferencesScreen() {
   const name = me?.name || me?.email || "You";
 
   return (
-    <AccountPage wide>
+    <AccountPage>
       <PageTitle title="Preferences" sub="Make Arrivee look the way you like. It follows you to any device you sign in on." />
       {error && !saved ? (
         <div role="alert" className={cn(panel, "flex flex-wrap items-center gap-3 p-4")}>

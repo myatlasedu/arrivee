@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, Building03Icon, HelpCircleIcon, Invoice01Icon, Key01Icon, Logout01Icon, Notification01Icon, PaintBoardIcon, Route01Icon, SlidersHorizontalIcon, UserIcon } from "@hugeicons/core-free-icons";
@@ -9,12 +10,14 @@ import { AccountPage, Face, PageTitle, panel, Rows, type Row } from "@/component
 import { ChangePassword } from "@/components/account/change-password";
 import { useSignOut } from "@/components/setup/shell";
 import { Bone, btn } from "@/components/setup/ui";
-import { ACCOUNT_PATHS, JOURNEY_PATH, sectionPath } from "@/lib/setup-sections";
+import { accountPaths, JOURNEY_PATH, sectionPath } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
 import { getProfile, PROFILE_KEY } from "@/services/account.service";
 
 /** Settings, the same for every role: who you are (opens Profile), what you run, your account, and sign out */
 export function Settings() {
+  const pathname = usePathname();
+  const paths = accountPaths(pathname);
   const { data: me, isLoading, error, refetch } = useQuery({ queryKey: PROFILE_KEY, queryFn: getProfile, staleTime: 5 * 60_000 });
   const { leave, leaving } = useSignOut();
   const [password, setPassword] = useState(false);
@@ -32,8 +35,8 @@ export function Settings() {
   ];
   const account: Row[] = [
     { title: "Notifications", icon: Notification01Icon, soon: "Arrivals, receipts and decisions. Coming soon." },
-    { title: "Profile", description: "Your name, phone number and other personal details.", icon: UserIcon, href: ACCOUNT_PATHS.profile },
-    { title: "Preferences", description: "Light or dark, and your accent colour.", icon: SlidersHorizontalIcon, href: ACCOUNT_PATHS.preferences },
+    { title: "Profile", description: "Your name, phone number and other personal details.", icon: UserIcon, href: paths.profile },
+    { title: "Preferences", description: "Light or dark, and your accent colour.", icon: SlidersHorizontalIcon, href: paths.preferences },
     { title: "Change password", description: "We email you a code first.", icon: Key01Icon, onClick: () => setPassword(true) },
     { title: "Support", icon: HelpCircleIcon, soon: "Help with Arrivee. Coming soon." },
   ];
@@ -43,7 +46,7 @@ export function Settings() {
       <PageTitle title="Settings" />
 
       {/* Who you are: opens Profile */}
-      <Link href={ACCOUNT_PATHS.profile} aria-label="Open your profile"
+      <Link href={paths.profile} aria-label="Open your profile"
         className={cn(panel, "group flex items-center gap-6 p-6 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:gap-8")}>
         <Face name={name} src={me?.photo_url} size="lg" />
         <div className="min-w-0 flex-1">

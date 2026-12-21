@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PlusSignIcon, UserAdd01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
+import { Calendar03Icon, Call02Icon, Cancel01Icon, Delete02Icon, PlusSignIcon, UserAdd01Icon, UserMultipleIcon, UserSwitchIcon } from "@hugeicons/core-free-icons";
 import { pageFamilies, type LeadInput, type LeadRow } from "@/api/admissions.api";
-import { ago, dateOnly, Kpi, of } from "@/components/admissions/ui";
+import { HeatPill, LeadDrawer, LeadStatusChip, NextCall, type LeadAsk } from "@/components/admissions/lead";
+import { ago, Kpi, of } from "@/components/admissions/ui";
 import { Labelled, Select } from "@/components/setup/canvas";
 import { Chip, DataTable, Two, Who } from "@/components/setup/data-table";
 import { Group } from "@/components/setup/inspector";
@@ -20,43 +21,91 @@ import { zodRule } from "@/lib/form";
 import type { ApiError } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import { staffSchema } from "@/schemas/school.schema";
-import { admissionKeys, campusHref, useAddChild, useCampus, useCreateLead, useDeleteFamilies, useLeadSummary, useUpdateLead, useYearsAndGrades } from "@/services/admissions.service";
+import { admissionKeys, campusHref, useAddChild, useCampus, useCreateLead, useDeleteFamilies, useLeadOptions, useLeadStep, useLeadSummary, useUpdateLead, useYearsAndGrades } from "@/services/admissions.service";
+import { useMe } from "@/services/auth.service";
 import { useCampusNames } from "@/services/campus.service";
 import { useSetup } from "@/store/setup.store";
 
 /*
- * Leads, after Keyed's Admissions v2 Leads: every family that has asked about admission. A lead becomes an application
- * when a child is added. Two calls: the numbers (once per campus) and the paged list (per search, filter and page).
+ * Leads, after Keyed's Admissions v2 Leads: every family that has asked about admission, most points first. A counsellor
+ * opens on their own calls, the admin on every lead. A lead becomes an application when a child is added.
+ * Calls: the numbers (once per campus), the choices (once) and the paged list (per search, filter and page).
  */
 
 export const CHANNELS = [["walk_in", "Walk-in"], ["phone", "Phone call"], ["website", "Website"], ["portal", "Family portal"], ["referral", "Referral"], ["event", "Event"], ["social", "Social media"], ["other", "Other"]] as const;
 export const channelLabel = (v: string) => CHANNELS.find(([k]) => k === v)?.[1] ?? v.replace(/_/g, " ");
-const PROGRESS = [["all", "All"], ["none", "Not started"], ["app", "Applying"]] as const;
+/** Which leads: the server's ?view and ?counsellor for each */
+const VIEWS = {
+  counsellor: [["calls", "To call", { view: "to_call", counsellor: "me" }], ["mine", "My leads", { counsellor: "me" }], ["all", "All leads", {}], ["free", "Unassigned", { counsellor: "none" }]],
+  admin: [["all", "All leads", {}], ["calls", "To call", { view: "to_call" }], ["free", "Unassigned", { counsellor: "none" }]],
+} as const satisfies Record<string, readonly (readonly [string, string, Record<string, string>])[]>;
+const HEATS = [["hot", "Hot"], ["warm", "Warm"], ["cool", "Cool"]] as const;
 export const familyHref = (id: number, campus: string) => campusHref(`/admission/families/${id}`, campus);
 
+/** A filter above the list: "all" sends nothing */
+function Filter({ label, all, value, onChange, items }: { label: string; all: string; value: string; onChange: (v: string) => void; items: readonly { value: string; label: string }[] }) {
+  return (
+    <Picker value={value} onValueChange={(v) => onChange(v ?? "all")}>
+      <SelectTrigger size="sm" aria-label={label} className="min-w-32"><SelectValue>{(v: string) => items.find((i) => i.value === v)?.label ?? all}</SelectValue></SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          <SelectItem value="all">{all}</SelectItem>
+          {items.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}
+        </SelectGroup>
+      </SelectContent>
+    </Picker>
+  );
+}
+
+/** Waits for who is signed in: it decides which list opens first */
 export function LeadsPage() {
+  const me = useMe();
+  if (me.isPending) return <div aria-busy aria-label="Loading leads" className="flex flex-col gap-6"><Skeleton className="h-10 w-40" /><Skeleton className="h-24" /><Skeleton className="h-96" /></div>;
+  return <LeadsList counsellor={me.data?.user.desk === "counsellor"} />;
+}
+
+function LeadsList({ counsellor }: { counsellor: boolean }) {
   const router = useRouter();
   const campus = useCampus();
   const summary = useLeadSummary().data;
+  const options = useLeadOptions().data;
   const remove = useDeleteFamilies();
+  const step = useLeadStep();
   const notify = useSetup((s) => s.notify);
-  const [progress, setProgress] = useState("all");
-  const [channel, setChannel] = useState("all");
+  const views = counsellor ? VIEWS.counsellor : VIEWS.admin;
+  const [view, setView] = useState<string>(views[0][0]);
+  const [status, setStatus] = useState("all");
+  const [heat, setHeat] = useState("all");
+  const [source, setSource] = useState("all");
+  const [who, setWho] = useState("all");
   const [capturing, setCapturing] = useState(false);
   const [addFor, setAddFor] = useState<LeadRow | null>(null);
+  const [ask, setAsk] = useState<LeadAsk | null>(null);
+  const picked = (v: string) => (v === "all" ? "" : v);
+
+  // Someone else's lead: say why nothing opens, rather than let the save fail
+  const work = (f: LeadRow, run: () => void) => (f.lead.can_work ? run() : notify(`This is ${f.lead.counsellor_name}'s lead. Ask your admin to reassign it.`));
+  const reopen = async (f: LeadRow) => {
+    try {
+      await step.mutateAsync({ id: f.id, step: { action: "reopen" } });
+      notify(`Reopened ${f.name || f.email}`);
+    } catch (e) {
+      notify(`Not reopened: ${(e as Error).message}`);
+    }
+  };
 
   return (
     <DataTable<LeadRow>
       title="Leads"
-      sub="Every family that has asked about admission. A lead becomes an application when a child is added."
+      sub="Every family that has asked about admission, most points first. A lead becomes an application when a child is added."
       add={{ label: "Capture a lead", icon: PlusSignIcon, onClick: () => setCapturing(true) }}
       before={
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Leads" value={summary?.total} sub={summary && `${summary.today} today`} />
-            <Kpi label="Application started" value={summary?.started} sub={summary && `${of(summary.started, summary.total)} of leads`} />
-            <Kpi label="Not started" value={summary?.not_started} sub="No child added yet" />
-            <Kpi label="Campus not chosen" value={summary?.no_campus} sub="Counted under all campuses only" />
+            <Kpi label={counsellor ? "My calls" : "To call"} value={summary?.to_call} sub={summary && (summary.overdue ? <span className="font-semibold text-error">{summary.overdue} overdue</span> : "None overdue")} />
+            <Kpi label="Hot leads" value={summary?.hot} sub="150 points or more" />
+            <Kpi label="Unassigned" value={summary?.unassigned} sub={summary?.no_campus ? `${summary.no_campus} with no campus chosen` : "No counsellor yet"} />
+            <Kpi label="Leads" value={summary?.total} sub={summary && `${summary.today} today, ${of(summary.started, summary.total)} applied`} />
           </div>
           <Drawer open={capturing} onClose={() => setCapturing(false)}>
             {capturing && <LeadForm onDone={(id) => { setCapturing(false); if (id) router.push(familyHref(id, campus)); }} />}
@@ -64,49 +113,59 @@ export function LeadsPage() {
           <Drawer open={!!addFor} onClose={() => setAddFor(null)}>
             {addFor && <ChildForm familyId={addFor.id} parent={addFor.name} campusId={addFor.campus} onDone={(id) => { setAddFor(null); if (id) router.push(familyHref(addFor.id, campus)); }} />}
           </Drawer>
+          <LeadDrawer ask={ask} onClose={() => setAsk(null)} />
         </>
       }
       toolbar={
         <>
-          <ToggleGroup size="sm" spacing={0} value={[progress]} onValueChange={(v) => v[0] && setProgress(v[0])} aria-label="Progress" className="rounded-pill bg-secondary p-0.5">
-            {PROGRESS.map(([v, l]) => <ToggleGroupItem key={v} value={v} className="px-3 aria-pressed:bg-foreground aria-pressed:text-background">{l}</ToggleGroupItem>)}
+          <ToggleGroup size="sm" spacing={0} value={[view]} onValueChange={(v) => v[0] && setView(v[0])} aria-label="Which leads" className="rounded-pill bg-secondary p-0.5">
+            {views.map(([v, l]) => <ToggleGroupItem key={v} value={v} className="px-3 aria-pressed:bg-foreground aria-pressed:text-background">{l}</ToggleGroupItem>)}
           </ToggleGroup>
-          {summary && summary.channels.length > 1 && (
-            <Picker value={channel} onValueChange={(v) => setChannel(v ?? "all")}>
-              <SelectTrigger size="sm" aria-label="Channel" className="min-w-36"><SelectValue>{(v: string) => (v === "all" ? "Every channel" : channelLabel(v))}</SelectValue></SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">Every channel</SelectItem>
-                  {summary.channels.map((c) => <SelectItem key={c} value={c}>{channelLabel(c)}</SelectItem>)}
-                </SelectGroup>
-              </SelectContent>
-            </Picker>
+          <Filter label="Status" all="Every status" value={status} onChange={setStatus} items={options?.statuses ?? []} />
+          <Filter label="Potential" all="Hot to cool" value={heat} onChange={setHeat} items={HEATS.map(([value, label]) => ({ value, label }))} />
+          <Filter label="Source" all="Every source" value={source} onChange={setSource} items={options?.sources ?? []} />
+          {!counsellor && view !== "free" && (
+            <Filter label="Counsellor" all="Every counsellor" value={who} onChange={setWho}
+              items={(options?.counsellors ?? []).filter((c) => !campus || String(c.campus) === campus).map((c) => ({ value: String(c.id), label: c.name }))} />
           )}
         </>
       }
       queryKey={admissionKeys.leads}
-      filters={{ campus, progress: progress === "all" ? "" : progress, channel: channel === "all" ? "" : channel }}
+      filters={{ campus, status: picked(status), heat: picked(heat), source: picked(source), counsellor: counsellor ? "" : picked(who), ...views.find(([v]) => v === view)?.[2] }}
       fetchPage={pageFamilies}
       rowKey={(f) => String(f.id)}
       onOpen={(f) => router.push(familyHref(f.id, campus))}
-      actions={[{ label: () => "Add a child", icon: UserAdd01Icon, onClick: setAddFor }]}
+      actions={[
+        { label: () => "Log a call", icon: Call02Icon, onClick: (f) => (f.lead.status === "dropped" ? notify("This lead was dropped. Reopen it first.") : work(f, () => setAsk({ kind: "call", lead: f }))) },
+        { label: () => "Add a child", icon: UserAdd01Icon, onClick: (f) => work(f, () => setAddFor(f)) },
+        ...(counsellor ? [] : [{ label: (f: LeadRow) => (f.lead.counsellor ? "Reassign" : "Assign"), icon: UserSwitchIcon, onClick: (f: LeadRow) => setAsk({ kind: "assign", leads: [f] }) }]),
+        { label: () => "Interested later", icon: Calendar03Icon, onClick: (f) => (f.lead.status === "dropped" ? notify("This lead was dropped. Reopen it first.") : work(f, () => setAsk({ kind: "later", lead: f }))) },
+        { label: (f) => (f.lead.status === "dropped" ? "Reopen the lead" : "Drop the lead"), icon: Cancel01Icon, onClick: (f) => work(f, () => (f.lead.status === "dropped" ? void reopen(f) : setAsk({ kind: "drop", lead: f, applying: f.lead.status === "applying", source: f.lead.source }))) },
+      ]}
+      bulk={counsellor ? undefined : { label: "Assign", icon: UserSwitchIcon, onClick: (rows) => setAsk({ kind: "assign", leads: rows }) }}
       onDeleteRows={async (rows) => {
         await remove.mutateAsync(rows.map((f) => f.id));
         notify(`Removed ${rows.length} ${rows.length === 1 ? "family" : "families"}`);
       }}
       noun={["lead", "leads"]}
       search="Search parent, phone or email"
-      empty={{ icon: UserMultipleIcon, title: "No leads yet", body: "Leads come in from the family portal, or capture a walk-in or a call here." }}
+      empty={view === "calls"
+        ? { icon: Call02Icon, title: "No calls to make", body: "New leads and follow-ups due today show here." }
+        : { icon: UserMultipleIcon, title: "No leads yet", body: "Leads come in from the family portal, or capture a walk-in or a call here." }}
       columns={[
         { key: "family", label: "Family", cell: (f) => <Who name={f.name || f.email} sub={[f.phone, f.email].filter(Boolean).join(" · ")} /> },
-        { key: "campus", label: "Campus", hideBelow: "md", cell: (f) => f.campus_name || <span className="text-muted-foreground">Not chosen</span> },
-        { key: "channel", label: "Channel", hideBelow: "lg", cell: (f) => <Chip tone="accent">{channelLabel(f.channel)}</Chip> },
+        { key: "points", label: "Points", cell: (f) => <HeatPill lead={f.lead} /> },
         {
-          key: "progress", label: "Progress", cell: (f) => f.children.length
-            ? <Two top={f.children[0].step || f.children[0].status_label} sub={`${f.children.length} ${f.children.length === 1 ? "child" : "children"}`} />
-            : <Chip tone="warn">Not started</Chip>,
+          key: "status", label: "Status", cell: (f) => (
+            <span className="flex flex-col items-start gap-1">
+              <LeadStatusChip lead={f.lead} />
+              {(f.lead.drop_reason || f.children[0]?.step) && <span className="text-caption text-muted-foreground">{f.lead.drop_reason || f.children[0].step}</span>}
+            </span>
+          ),
         },
-        { key: "date", label: "Lead date", hideBelow: "sm", cell: (f) => <Two top={dateOnly(f.created_at)} sub={ago(f.created_at)} /> },
+        { key: "counsellor", label: "Counsellor", hideBelow: "md", cell: (f) => f.lead.counsellor_name || <Chip tone="warn">Unassigned</Chip> },
+        { key: "next", label: "Next call", hideBelow: "sm", cell: (f) => <NextCall lead={f.lead} /> },
+        { key: "source", label: "Source", hideBelow: "lg", cell: (f) => <Two top={options?.sources.find((s) => s.value === f.lead.source)?.label ?? channelLabel(f.channel)} sub={`${f.campus_name || "No campus"} · ${ago(f.created_at)}`} /> },
       ]}
     />
   );

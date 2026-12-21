@@ -60,9 +60,10 @@ const Head = ({ children, num }: { children?: React.ReactNode; num?: boolean }) 
 
 export function AdmissionsHome() {
   const campus = useCampus();
+  console.log("AdmissionsHome campus", campus);
   const { data, error, refetch } = useOverview();
   const school = useSetup((s) => s.school?.name);
-
+  console.log("AdmissionsHome school", data);
   if (error && !data) return <LoadError what="Home" message={(error as ApiError).message} retry={() => void refetch()} />;
   if (!data) return <HomeSkeleton />;
 

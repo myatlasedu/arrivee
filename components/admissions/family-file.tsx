@@ -8,6 +8,7 @@ import {
   CheckmarkCircle02Icon, PlusSignIcon, Delete02Icon, Download01Icon, File01Icon, PencilEdit02Icon, Tick02Icon, UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import { DESK_METHODS, type Application, type FamilyFile } from "@/api/admissions.api";
+import { LeadCard } from "@/components/admissions/lead";
 import { channelLabel, ChildForm, LeadForm, RemoveFamily } from "@/components/admissions/leads";
 import { APPLICATION_STATUSES, dateOnly, dateTime, inr, LoadError, Pill, StatusPill } from "@/components/admissions/ui";
 import { Labelled, Select } from "@/components/setup/canvas";
@@ -116,8 +117,8 @@ function FileBody({ file }: { file: FamilyFile }) {
               <HugeiconsIcon icon={Download01Icon} data-icon="inline-start" /> Download PDF
             </Button>
             <Button variant="outline" onClick={() => setDrawer("note")}><HugeiconsIcon icon={PencilEdit02Icon} data-icon="inline-start" /> Log a note</Button>
-            <Button variant="outline" onClick={() => setDrawer("edit")}>Edit details</Button>
-            <RemoveFamily busy={removeFamily.isPending} onRemove={() => void remove()} />
+            <Button variant="outline" disabled={!file.lead.can_work} onClick={() => setDrawer("edit")}>Edit details</Button>
+            {file.lead.can_work && <RemoveFamily busy={removeFamily.isPending} onRemove={() => void remove()} />}
           </div>
         </div>
         <div className="mt-5 grid gap-4 border-t pt-4 text-small sm:grid-cols-2 lg:grid-cols-3">
@@ -136,6 +137,8 @@ function FileBody({ file }: { file: FamilyFile }) {
         </div>
       </Card>
 
+      <LeadCard family={family} lead={file.lead} applying={file.lead.status === "applying"} />
+
       <div role="tablist" aria-label="Child" className="flex flex-wrap items-center gap-2">
         {applications.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={a.id === child?.id} onClick={() => setChildId(a.id)}
@@ -144,7 +147,7 @@ function FileBody({ file }: { file: FamilyFile }) {
             {a.child_name || "Child"}<span className="text-caption font-medium text-muted-foreground">{a.status_label}</span>
           </button>
         ))}
-        <Button size="sm" variant="outline" onClick={() => setDrawer("child")}><HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" /> Add child</Button>
+        <Button size="sm" variant="outline" disabled={!file.lead.can_work} onClick={() => setDrawer("child")}><HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" /> Add child</Button>
       </div>
 
       {child ? <ChildFile key={child.id} a={child} file={file} onNote={() => setDrawer("note")} /> : (
@@ -155,7 +158,7 @@ function FileBody({ file }: { file: FamilyFile }) {
               <EmptyTitle>No child yet</EmptyTitle>
               <EmptyDescription>This is still a lead. Add their child to open an application on your journey.</EmptyDescription>
             </EmptyHeader>
-            <EmptyContent><Button onClick={() => setDrawer("child")}><HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" /> Add child</Button></EmptyContent>
+            <EmptyContent><Button disabled={!file.lead.can_work} onClick={() => setDrawer("child")}><HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" /> Add child</Button></EmptyContent>
           </Empty>
         </Card>
       )}

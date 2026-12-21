@@ -1,4 +1,6 @@
-import { getMe } from "@/services/auth.service";
+import type { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/lib/http";
+import { meQuery } from "@/services/auth.service";
 import { listYears } from "@/api/academic-year.api";
 import { listCampuses } from "@/api/campus.api";
 import { listGrades } from "@/services/grade.service";
@@ -13,8 +15,9 @@ import { useSetup } from "@/store/setup.store";
  */
 
 /** The admin's school and its campuses with their gates; what other pages loaded onto a campus stays until they reload it */
-export async function loadBase() {
-  const [me, campuses] = await Promise.all([getMe(), listCampuses()]);
+export async function loadBase(qc: QueryClient) {
+  const [me, campuses] = await Promise.all([qc.fetchQuery(meQuery), listCampuses()]);
+  if (!me.school) throw new ApiError("Your login isn't linked to a school.", 403);
   const { campuses: had, team } = useSetup.getState();
   const kept = (id: string) => {
     const c = had.find((x) => x.id === id);
@@ -51,7 +54,7 @@ export async function loadTeam() {
 }
 
 /** Everything, for the journey builder: its linked fields and publish checks read every part of the school */
-export async function loadSchool() {
-  await loadBase();
+export async function loadSchool(qc: QueryClient) {
+  await loadBase(qc);
   await Promise.all([loadYears(), loadGrades(), loadSlots(), loadPayments(), loadTeam()]);
 }

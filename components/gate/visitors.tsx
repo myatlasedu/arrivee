@@ -1,6 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Download04Icon } from "@hugeicons/core-free-icons";
+import { exportVisits } from "@/api/reception.api";
+import { Button } from "@/components/ui/button";
+import type { ApiError } from "@/lib/http";
+import { useSetup } from "@/store/setup.store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { pageVisits, type Visit } from "@/api/gate.api";
@@ -8,8 +14,7 @@ import { VisitStatus, whenOf } from "@/components/gate/ui";
 import { DataTable, Two, Who } from "@/components/setup/data-table";
 import { Select as Picker, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { GATE_PATH } from "@/lib/setup-sections";
-import { gateKeys, useGateOptions } from "@/services/gate.service";
+import { gateKeys, useDeskArea, useDeskPath, useGateOptions } from "@/services/gate.service";
 
 /*
  * Visitors, after myaisee's visitor log: everyone at the gate, today by default, or upcoming, earlier or all; by status
@@ -23,9 +28,13 @@ export function VisitorLog() {
   const router = useRouter();
   const params = useSearchParams();
   const purposes = useGateOptions().data?.purposes ?? [];
-  const [when, setWhen] = useState("today");
+  const area = useDeskArea();
+  const GATE_PATH = useDeskPath();
+  const [when, setWhen] = useState(params.get("when") ?? "today");
   const [status, setStatus] = useState(params.get("status") ?? "all");
   const [purpose, setPurpose] = useState("all");
+  const [downloading, setDownloading] = useState(false);
+  const notify = useSetup((s) => s.notify);
   const pick = (all: string, label: (v: string) => string, value: string, set: (v: string) => void, items: readonly (readonly [string, string])[], aria: string) => (
     <Picker value={value} onValueChange={(v) => set(v ?? "all")}>
       <SelectTrigger size="sm" aria-label={aria} className="min-w-40"><SelectValue>{(v: string) => (v === "all" ? all : label(v))}</SelectValue></SelectTrigger>
@@ -37,6 +46,11 @@ export function VisitorLog() {
   );
   const purposeItems = [["admission", "Admission visit"], ...purposes.map((p) => [p.value, p.label] as const)] as const;
 
+  const filters = { when: when === "today" ? "" : when, status: status === "all" ? "" : status, purpose: purpose === "all" ? "" : purpose };
+  const download = async () => {
+    setDownloading(true);
+    try { await exportVisits(filters); } catch (e) { notify(`The log didn't download: ${(e as ApiError).message}`); } finally { setDownloading(false); }
+  };
   return (
     <DataTable<Visit>
       title="Visitors"
@@ -49,11 +63,16 @@ export function VisitorLog() {
           </ToggleGroup>
           {pick("Every status", (v) => STATUSES.find(([k]) => k === v)?.[1] ?? v, status, setStatus, STATUSES, "Status")}
           {pick("Every purpose", (v) => purposeItems.find(([k]) => k === v)?.[1] ?? v, purpose, setPurpose, purposeItems, "Purpose")}
+          {area === "reception" && (
+            <Button size="sm" variant="outline" disabled={downloading} onClick={() => void download()}>
+              <HugeiconsIcon icon={Download04Icon} data-icon="inline-start" /> {downloading ? "Downloading…" : "Download CSV"}
+            </Button>
+          )}
         </>
       }
-      queryKey={gateKeys.list}
-      filters={{ when: when === "today" ? "" : when, status: status === "all" ? "" : status, purpose: purpose === "all" ? "" : purpose }}
-      fetchPage={pageVisits}
+      queryKey={gateKeys.list(area)}
+      filters={filters}
+      fetchPage={pageVisits(area)}
       rowKey={(v) => String(v.id)}
       onOpen={(v) => router.push(`${GATE_PATH}/visitors/${v.id}`)}
       noun={["visitor", "visitors"]}

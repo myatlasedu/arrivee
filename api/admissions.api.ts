@@ -25,6 +25,17 @@ export async function getOverview(campus: string) {
   return data;
 }
 
+/** The side menu's numbers: how many rows each page lists (visits: today's; steps: the journey draft's enabled steps) */
+export type NavCounts = Record<
+  "leads" | "applications" | "visits" | "joining" | "steps" | "campuses" | "academic_years" | "grades" | "counsellor" | "guard" | "reception" | "visit_slots" | "fees",
+  number
+>;
+
+export async function getNavCounts(campus: string) {
+  const { data } = await http.get<NavCounts>("/arrivee/admissions/counts/", { params: { campus_id: campus || undefined } });
+  return data;
+}
+
 /* ---------- Daily report ---------- */
 
 export type DailyReport = {
@@ -45,8 +56,19 @@ export async function getDailyReport(campus: string) {
 export type LeadRow = {
   id: number; name: string; email: string; phone: string; channel: string; created_at: string; campus: number | null; campus_name: string;
   children: { id: number; child_name: string; status: string; status_label: string; step: string }[];
+  lead: Lead & { can_work: boolean };
 };
-export type LeadSummary = { total: number; today: number; started: number; not_started: number; no_campus: number; channels: string[] };
+export type LeadStatus = "new" | "trying" | "interested" | "applying" | "joined" | "later" | "dropped";
+/** Where a lead stands. Points and status are worked out by the server from what happened; can_work: this person may change it */
+export type Lead = {
+  source: string; status: LeadStatus; status_label: string; points: number; heat: "hot" | "warm" | "cool"; counsellor: number | null; counsellor_name: string;
+  next_call_at: string | null; overdue: boolean; missed_calls: number; drop_type_label: string; drop_reason: string;
+};
+export type LeadFile = Lead & {
+  can_work: boolean; breakdown: { label: string; points: number }[]; same_phone: { id: number; name: string }[];
+  calls: { id: number; outcome: string; label: string; note: string; by: string; at: string }[];
+};
+export type LeadSummary = { to_call: number; overdue: number; hot: number; unassigned: number; total: number; today: number; started: number; not_started: number; no_campus: number; channels: string[] };
 export type LeadInput = { name: string; email: string; phone: string; campus: number | null; grade: number | null; channel: string; note?: string };
 export type ChildInput = { child_name: string; campus: number; academic_year: number | null; grade: number | null };
 
@@ -54,6 +76,53 @@ export const pageFamilies = (query: PageQuery) => getPage<LeadRow, LeadRow>("/ar
 
 export async function getLeadSummary(campus: string) {
   const { data } = await http.get<LeadSummary>("/arrivee/admissions/families/summary/", { params: { campus: campus || undefined } });
+  return data;
+}
+
+type Choice = { value: string; label: string };
+export type LeadOptions = {
+  outcomes: Choice[]; /** "later" is among them, but the lead is kept: it goes to the later step */
+  drop_types: (Choice & { hint: string; reasons: string[] })[]; statuses: Choice[]; sources: Choice[];
+  counsellors: { id: number; name: string; campus: number; campus_name: string; open_leads: number }[];
+};
+export async function getLeadOptions() {
+  const { data } = await http.get<LeadOptions>("/arrivee/admissions/families/lead-options/");
+  return data;
+}
+
+export type LeadSettings = { rules: { key: string; group: "source" | "recent" | "action" | "call"; label: string; points: number; start: number }[]; away: number[] };
+export async function getLeadSettings() {
+  const { data } = await http.get<LeadSettings>("/arrivee/admissions/families/lead-settings/");
+  return data;
+}
+export async function saveLeadSettings(body: { points?: Record<string, number>; away?: number[] }) {
+  const { data } = await http.patch<LeadSettings>("/arrivee/admissions/families/lead-settings/", body);
+  return data;
+}
+
+export type LeadNumbers = { leads: number; open: number; interested: number; joined: number; later: number; dropped: number; invalid: number; overdue: number; first_call_minutes: number | null };
+export type LeadReport = {
+  sources: (LeadNumbers & { source: string; label: string })[]; counsellors: (LeadNumbers & { id: number; name: string; campus_name: string })[];
+  reasons: { type: string; reason: string; n: number }[];
+};
+export async function getLeadReport(campus: string) {
+  const { data } = await http.get<LeadReport>("/arrivee/admissions/families/report/", { params: { campus: campus || undefined } });
+  return data;
+}
+
+/** One step in working a lead: what a call came to, look again later, drop, reopen, or take an unassigned one */
+export type LeadStep =
+  | { action: "call"; body: { outcome: string; note: string; next_call_at: string | null } }
+  | { action: "later"; body: { review_on: string; note: string } }
+  | { action: "drop"; body: { type: string; reason: string; note: string } }
+  | { action: "reopen" | "take"; body?: undefined };
+export async function leadStep(id: number, { action, body }: LeadStep) {
+  await http.post(`/arrivee/admissions/families/${id}/${action}/`, body);
+}
+
+/** counsellor null: the server shares them out by campus and open leads */
+export async function assignLeads(ids: number[], counsellor: number | null) {
+  const { data } = await http.post<{ moved: number; skipped: string[] }>("/arrivee/admissions/families/assign/", { ids, counsellor });
   return data;
 }
 
@@ -91,7 +160,7 @@ export type Note = { id: number; body: string; application: number | null; autho
 export type Activity = { id: number; text: string; application: number | null; by: string; at: string };
 export type FamilyFile = {
   family: LeadInput & { id: number; created_at: string; campus_name: string; grade_name: string };
-  applications: Application[]; notes: Note[]; activity: Activity[];
+  lead: LeadFile; applications: Application[]; notes: Note[]; activity: Activity[];
 };
 
 export async function getFamily(id: number) {

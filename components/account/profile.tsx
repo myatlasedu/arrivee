@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft02Icon, FloppyDiskIcon, InformationCircleIcon, Refresh01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import { AccountPage, Face, PageTitle, panel } from "@/components/account/ui";
 import { Bone, btn, btnGhost, btnSolid, control } from "@/components/setup/ui";
 import type { ApiError } from "@/lib/http";
-import { ACCOUNT_PATHS } from "@/lib/setup-sections";
+import { accountPaths } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
+import { meQuery } from "@/services/auth.service";
 import { getProfile, PROFILE_KEY, updateProfile, type Profile, type Values } from "@/services/account.service";
 
 type Field = { key: string; label: string; kind?: "select" | "date" | "tel" | "textarea"; hint?: string; wide?: boolean };
@@ -36,11 +38,12 @@ const longDate = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLo
 
 /** Your profile, the same for every role: personal and contact details you can change, and the work record your school keeps */
 export function ProfileScreen() {
+  const pathname = usePathname();
   const q = useQuery({ queryKey: PROFILE_KEY, queryFn: getProfile, staleTime: 5 * 60_000 });
 
   return (
-    <AccountPage wide>
-      <Link href={ACCOUNT_PATHS.settings} className="-mb-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-pill text-small font-semibold text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-focus">
+    <AccountPage>
+      <Link href={accountPaths(pathname).settings} className="-mb-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-pill text-small font-semibold text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-focus">
         <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden /> Settings
       </Link>
       <PageTitle title="Personal details" sub="Update your personal and contact details." />
@@ -86,6 +89,7 @@ function ProfileForm({ data }: { data: Profile }) {
     try {
       const next = await updateProfile(Object.fromEntries(changed.map((k) => [k, values[k] ?? ""])));
       qc.setQueryData(PROFILE_KEY, next);
+      void qc.invalidateQueries({ queryKey: meQuery.queryKey });
       setSaved(true);
     } catch (error) {
       const e = error as ApiError;

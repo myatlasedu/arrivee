@@ -1,10 +1,16 @@
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ApiError, http } from "@/lib/http";
 import type { Campus } from "@/schemas/school.schema";
 
 // Sign-up (keyed-backend /api/arrivee/setup/...), sign-in (/api/login/) and who is signed in (/api/arrivee/me/)
 
 export type VerifyResult = { status: "verified"; setup_token: string } | { status: "ready"; next: string };
-export type Me = { user: { id: number; email: string; role: string }; school: { id: number; name: string } };
+/** Whoever is signed in, whatever their role. desk: the area they work; name is "" for a school admin with no staff record */
+export type Me = {
+  user: { id: number; name: string; email: string; role: string; desk: "admin" | "counsellor" | "guard" | "reception" | null; photo_url: string | null };
+  school: { id: number; name: string } | null;
+  campus: { id: number; name: string } | null;
+};
 
 export async function sendCode(email: string) {
   await http.post("/arrivee/setup/send-code/", { email });
@@ -33,3 +39,8 @@ export async function getMe() {
   const { data } = await http.get<Me>("/arrivee/me/");
   return data;
 }
+
+export const meQuery = queryOptions({ queryKey: ["me"], queryFn: getMe, staleTime: 5 * 60_000 });
+
+/** Who is signed in: asked once when the app opens or refreshes (the side menu, on every page), then shared */
+export const useMe = () => useQuery(meQuery);

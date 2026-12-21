@@ -1,6 +1,6 @@
 "use client";
 
-import { GATE_PATH, JOURNEY_PATH } from "@/lib/setup-sections";
+import { GATE_PATH, JOURNEY_PATH, ADMISSION_PATH, RECEPTION_PATH } from "@/lib/setup-sections";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { zodRule } from "@/lib/form";
 import { loginSchema, type LoginInput } from "@/schemas/auth.schema";
-import { getDesk } from "@/api/gate.api";
-import { signIn } from "@/services/auth.service";
+import { getMe, signIn } from "@/services/auth.service";
 
 const input =
   "h-14 w-full bg-transparent px-4 text-body text-fg outline-none transition-colors duration-150 placeholder:text-fg-muted hover:bg-hover focus:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:text-fg-muted";
@@ -30,9 +29,10 @@ export function LoginForm() {
   const onSubmit = handleSubmit(async (values) => {
     try {
       await signIn(values.email.trim().toLowerCase(), values.password);
-      // Gate guards and reception work at the gate; the school admin starts at the journey builder (it loads the school)
-      const desk = await getDesk().catch(() => null);
-      router.push(desk && desk.role !== "admin" ? GATE_PATH : JOURNEY_PATH);
+      // Counsellors work the admissions pages, guards the gate, reception its desk; the admin starts at the journey builder
+      const me = await getMe().catch(() => null);
+      const home = { admin: JOURNEY_PATH, counsellor: ADMISSION_PATH, guard: GATE_PATH, reception: RECEPTION_PATH }[me?.user.desk ?? "admin"];
+      router.push(home);
     } catch (e) {
       setServerError((e as Error).message);
     }

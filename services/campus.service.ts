@@ -15,7 +15,7 @@ export function useCampusOptions() {
 }
 
 /** Each campus's id and name, for filters and pickers that don't need gates (one call, shared by the page and its drawer) */
-export function useCampusNames() {
+export function useCampusNames(enabled = true) {
   // The header's campus bar reads it on every admissions page: load it once, not on every campus switch
-  return useQuery({ queryKey: campusKeys.names, queryFn: listCampusNames, staleTime: 5 * 60_000 });
+  return useQuery({ queryKey: campusKeys.names, queryFn: listCampusNames, staleTime: 5 * 60_000, enabled });
 }

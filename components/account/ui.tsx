@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
  * counsellor, finance, guard, reception). After Keyed-frontend's staff-profile pages, on this app's tokens.
  */
 
-/** The scrolling page under the shell's header */
-export function AccountPage({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
+/** The scrolling page under the shell's header, as wide as every other page (PageBody) */
+export function AccountPage({ children }: { children: React.ReactNode }) {
   return (
     <main className="relative min-w-0 flex-1 overflow-y-auto bg-canvas [scrollbar-width:thin]">
-      <div className={cn("mx-auto flex flex-col gap-8 px-4 py-6 sm:px-8 lg:py-10", wide ? "max-w-6xl" : "max-w-4xl")}>{children}</div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-8 lg:py-10">{children}</div>
     </main>
   );
 }
@@ -28,7 +28,7 @@ export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-export const panel = "rounded-container border border-line bg-surface shadow-raised";
+export const panel = "rounded-container border border-line bg-surface";
 
 export type Row = {
   title: string;
@@ -51,7 +51,7 @@ export function Rows({ rows, label }: { rows: Row[]; label: string }) {
         const Icon = r.icon;
         const body = (
           <>
-            <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-container", r.soon ? "bg-sunken text-fg-muted" : "bg-accent text-on-accent")}>
+            <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-container", "bg-sunken", r.soon ? "text-fg-muted" : "text-fg")}>
               <HugeiconsIcon icon={Icon} className="size-4" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
@@ -90,7 +90,7 @@ export const initialsOf = (name: string) => name.split(/[\s@.]+/).filter(Boolean
 
 /** The person's photo, or their initials */
 export function Face({ name, src, size = "md" }: { name: string; src?: string | null; size?: "md" | "lg" }) {
-  const box = cn("grid shrink-0 place-items-center overflow-hidden rounded-pill bg-accent-soft font-bold text-accent ring-4 ring-accent-soft", size === "lg" ? "size-20 text-h2" : "size-16 text-h3");
+  const box = cn("grid shrink-0 place-items-center overflow-hidden rounded-pill bg-accent-soft font-bold text-accent", size === "lg" ? "size-20 text-h2" : "size-16 text-h3");
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- a signed storage link
     <img src={src} alt="" className={cn(box, "object-cover")} />

@@ -6,14 +6,15 @@ import { ApiError, http } from "@/lib/http";
 //   2. PUT the file to the signed URL
 //   3. save the returned key on the campus or person; the server checks it's really there
 
-export type UploadKind = "campus_logo" | "staff_photo" | "fee_policy" | "brand_image";
+export type UploadKind = "campus_logo" | "staff_photo" | "fee_policy" | "brand_image" | "visitor_photo" | "visitor_id";
 export type Uploaded = { key: string; url: string };
 
 type Signed = { key: string; content_type: string; upload_url: string; view_url: string };
 
-export async function uploadFile(kind: UploadKind, file: File, onProgress?: (percent: number) => void): Promise<Uploaded> {
+/** signUrl: who signs it. The admin's set-up uses uploads/sign/; reception signs visitor photos at reception/upload/. */
+export async function uploadFile(kind: UploadKind, file: File, onProgress?: (percent: number) => void, signUrl = "/arrivee/uploads/sign/"): Promise<Uploaded> {
   const contentType = file.type || "application/octet-stream";
-  const { data: signed } = await http.post<Signed>("/arrivee/uploads/sign/", {
+  const { data: signed } = await http.post<Signed>(signUrl, {
     kind, filename: file.name, content_type: contentType, size: file.size,
   });
 

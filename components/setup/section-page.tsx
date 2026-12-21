@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/http";
 import { pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { loadJourney } from "@/services/journey.service";
+import { useQueryClient } from "@tanstack/react-query";
 import { loadBase, loadGrades, loadPayments, loadSlots, loadTeam, loadYears } from "@/services/school.service";
 import { useSetup } from "@/store/setup.store";
 
@@ -72,17 +73,18 @@ export function SectionPage({ slug }: { slug: SectionSlug }) {
   const [error, setError] = useState<ApiError>();
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const qc = useQueryClient();
 
   useEffect(() => {
     const st = useSetup.getState();
     // Opened by a link to something on this page (a campus, a fee plan): keep it picked
     if (pathOf(st.sel) !== sectionPath(slug)) st.select(section.sel);
     let live = true;
-    loadBase()
+    loadBase(qc)
       .then(() => Promise.all((LOADS[slug] ?? []).map((load) => load())))
       .then(() => live && setLoaded(true), (e: ApiError) => live && setError(e));
     return () => { live = false; };
-  }, [slug, section, attempt]);
+  }, [slug, section, attempt, qc]);
 
   if (error) return <LoadProblem status={error.status} message={error.message} retry={() => { setError(undefined); setLoaded(false); setAttempt((n) => n + 1); }} />;
 

@@ -11,9 +11,8 @@ import { Labelled } from "@/components/setup/canvas";
 import { control } from "@/components/setup/ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { GATE_PATH } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
-import { useGateAction } from "@/services/gate.service";
+import { useDeskArea, useDeskPath, useGateAction } from "@/services/gate.service";
 import { useSetup } from "@/store/setup.store";
 
 /*
@@ -25,6 +24,8 @@ export function ScanPass() {
   const video = useRef<HTMLVideoElement>(null);
   const found = useRef(false);
   const act = useGateAction();
+  const area = useDeskArea();
+  const root = useDeskPath();
   const notify = useSetup((s) => s.notify);
   const [cameraError, setCameraError] = useState("");
   const [code, setCode] = useState("");
@@ -44,7 +45,7 @@ export function ScanPass() {
     setBusy(true);
     setProblem(undefined);
     try {
-      const visit = await findByCode(pass);
+      const visit = await findByCode(area, pass);
       if (!visit) {
         setProblem(`No visit has the pass code ${pass}. Check the code, or add them as a visitor.`);
         return retry();
@@ -53,7 +54,7 @@ export function ScanPass() {
         await act.mutateAsync({ id: visit.id, action: "check_in" });
         notify(`${visit.name} checked in`);
       }
-      router.push(`${GATE_PATH}/visitors/${visit.id}`);
+      router.push(`${root}/visitors/${visit.id}`);
     } catch (e) {
       setProblem((e as Error).message);
       retry();
@@ -112,6 +113,9 @@ export function ScanPass() {
             </div>
           ) : (
             <span aria-hidden className="absolute inset-12 rounded-4xl border-2 border-background/80" />
+          )}
+          {!cameraError && !busy && (
+            <span className="absolute inset-x-0 bottom-3 text-center text-caption text-background/70">Align the QR code inside the frame</span>
           )}
           {busy && <span className="absolute inset-x-0 bottom-0 bg-foreground/70 py-2 text-center text-small text-background">Checking the pass…</span>}
         </div>

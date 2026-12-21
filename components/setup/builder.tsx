@@ -18,6 +18,7 @@ import { buildTemplate, TEMPLATES } from "@/lib/journey-templates";
 import { cn } from "@/lib/utils";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { loadJourney, publishJourney, saveJourney, type JourneyState } from "@/services/journey.service";
+import { useQueryClient } from "@tanstack/react-query";
 import { loadSchool } from "@/services/school.service";
 import { useSetup } from "@/store/setup.store";
 
@@ -139,7 +140,8 @@ export function Builder() {
   const [loadError, setLoadError] = useState<ApiError>();
   const [loaded, setLoaded] = useState(false);
   const [journey, setJourney] = useState<JourneyState>();
-  const load = () => loadSchool().then(loadJourney).then((j) => { setJourney(j); setLoaded(true); }, (error: ApiError) => setLoadError(error));
+  const qc = useQueryClient();
+  const load = () => loadSchool(qc).then(loadJourney).then((j) => { setJourney(j); setLoaded(true); }, (error: ApiError) => setLoadError(error));
   const retry = () => { setLoadError(undefined); void load(); };
   // Once, when the builder opens; a selection left from another set-up page gives way to the first step
   useEffect(() => {

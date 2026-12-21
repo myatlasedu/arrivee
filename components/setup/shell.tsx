@@ -5,19 +5,22 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ArrowLeftDoubleIcon, ArrowRight01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, QrCodeIcon, UserAdd01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Logout01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Analytics01Icon, ArrowLeftDoubleIcon, ArrowRight01Icon, Moon02Icon, PackageIcon, School01Icon, UserCheck01Icon, Location01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, QrCodeIcon, UserAdd01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { initialsOf } from "@/components/account/ui";
 import { BrandMark } from "@/components/auth/brand-mark";
 import { btnSolid, useMounted } from "@/components/setup/ui";
-import { emailsOf } from "@/lib/email";
 import { applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
-import { ACCOUNT_PATHS, ADMISSION_PATH, GATE_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
+import { ACCOUNT_PATHS, ADMISSION_PATH, GATE_ACCOUNT_PATHS, GATE_PATH, RECEPTION_ACCOUNT_PATHS, RECEPTION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
-import { getPrefs, getProfile, PREFS_QUERY_KEY, PROFILE_KEY } from "@/services/account.service";
-import { useCampus, usePickCampus } from "@/services/admissions.service";
+import type { NavCounts } from "@/api/admissions.api";
+import { http } from "@/lib/http";
+import { getToday } from "@/api/gate.api";
+import { gateKeys } from "@/services/gate.service";
+import { getPrefs, PREFS_QUERY_KEY } from "@/services/account.service";
+import { admissionKeys, useCampus, useNavCounts, usePickCampus } from "@/services/admissions.service";
 import { useCampusNames } from "@/services/campus.service";
-import { signOut } from "@/services/auth.service";
-import { paymentGaps, useSetup, type Data } from "@/store/setup.store";
+import { signOut, useMe } from "@/services/auth.service";
+import { useSetup } from "@/store/setup.store";
 
 const ICONS: Record<SectionSlug, IconSvgElement> = {
   campuses: Building03Icon,
@@ -33,28 +36,16 @@ const ICONS: Record<SectionSlug, IconSvgElement> = {
   emails: Mail01Icon,
 };
 
-/** What a side menu item says at its right: a count, or that it still needs setting up. From what the pages last loaded. */
-function hintOf(slug: SectionSlug, d: Data): { count?: number; todo?: boolean } {
-  const people = (role: string) => d.team.filter((m) => m.role === role).length;
-  switch (slug) {
-    case "campuses": return { count: d.campuses.length };
-    case "academic-years": return { todo: d.campuses.some((c) => c.years && !c.years.some((y) => y.active && !y.admissionClosed)) };
-    case "grades": return { todo: d.campuses.some((c) => c.grades && !c.grades.some((g) => g.active)) };
-    case "counsellors": return people("counsellor") ? { count: people("counsellor") } : { todo: true };
-    case "gate-guards": return people("guard") ? { count: people("guard") } : { todo: true };
-    case "reception": return { count: people("reception") || undefined };
-    case "visit-slots": {
-      const n = d.campuses.reduce((t, c) => t + (c.slots?.length ?? 0), 0);
-      return n ? { count: n } : { todo: true };
-    }
-    case "payments": return { todo: d.campuses.some((c) => c.pay && paymentGaps(c).length) };
-    case "emails": return { count: d.steps.filter((s) => s.enabled).reduce((n, s) => n + emailsOf(s).filter((t) => t.on).length, 0) || undefined };
-    default: return {};
-  }
-}
+/** The figure at each set-up page's right; the pages with no list to count show none */
+const COUNTS: Partial<Record<SectionSlug, NavCount>> = {
+  campuses: "campuses", "academic-years": "academic_years", grades: "grades", counsellors: "counsellor", "gate-guards": "guard",
+  reception: "reception", "visit-slots": "visit_slots", fees: "fees",
+};
 
 /** The menu, as Keyed-frontend's admission menu: groups of pages, each a white pill when it's the one you're on */
-type NavGroup = { group: string; items: { href: string; label: string; icon: IconSvgElement; slug?: SectionSlug; step?: number }[] };
+/** `count`: the live figure an item shows at its right, only where a number means something (most items show none) */
+type NavCount = keyof NavCounts | "pending" | "on_site";
+type NavGroup = { group: string; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
 
 const NAV: NavGroup[] = [
   {
@@ -62,20 +53,21 @@ const NAV: NavGroup[] = [
     items: [
       { href: ADMISSION_PATH, label: "Home", icon: DashboardSquare01Icon },
       { href: `${ADMISSION_PATH}/daily-report`, label: "Daily report", icon: Note01Icon },
+      { href: `${ADMISSION_PATH}/leads/report`, label: "Lead report", icon: Analytics01Icon },
     ],
   },
   {
     // As Keyed's Admissions v2: the pages a family moves through, numbered in order
     group: "The journey, in order",
     items: [
-      { href: `${ADMISSION_PATH}/leads`, label: "Leads", icon: UserGroupIcon, step: 1 },
-      { href: `${ADMISSION_PATH}/applications`, label: "Applications", icon: Files01Icon, step: 2 },
-      { href: `${ADMISSION_PATH}/visits`, label: "Visit day", icon: Calendar03Icon, step: 3 },
-      { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4 },
+      { href: `${ADMISSION_PATH}/leads`, label: "Leads", icon: UserGroupIcon, step: 1, count: "leads" },
+      { href: `${ADMISSION_PATH}/applications`, label: "Applications", icon: Files01Icon, step: 2, count: "applications" },
+      { href: `${ADMISSION_PATH}/visits`, label: "Visit day", icon: Calendar03Icon, step: 3, count: "visits" },
+      { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4, count: "joining" },
     ],
   },
-  { group: "Journey", items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon }] },
-  { group: "Your school", items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], slug: s.slug })) },
+  { group: "Journey", items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
+  { group: "Your school", items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], count: COUNTS[s.slug] })) },
 ];
 
 /** The gate's menu: guards, reception and the admin at the desk, after myaisee's visitor app */
@@ -91,11 +83,42 @@ const GATE_NAV: NavGroup[] = [
   },
 ];
 
+/** The reception desk's menu: the day, the people on and coming to campus, then the desk's own lists */
+const RECEPTION_NAV: NavGroup[] = [
+  {
+    group: "Today",
+    items: [
+      { href: RECEPTION_PATH, label: "Today", icon: DashboardSquare01Icon },
+      { href: `${RECEPTION_PATH}/approvals`, label: "Approvals", icon: UserCheck01Icon, count: "pending" },
+      { href: `${RECEPTION_PATH}/on-campus`, label: "On campus now", icon: Location01Icon, count: "on_site" },
+      { href: `${RECEPTION_PATH}/close-day`, label: "Close the day", icon: Moon02Icon },
+    ],
+  },
+  {
+    group: "Visitors",
+    items: [
+      { href: `${RECEPTION_PATH}/add`, label: "Add a visitor", icon: UserAdd01Icon },
+      { href: `${RECEPTION_PATH}/enquiry`, label: "Admission enquiry", icon: School01Icon },
+      { href: `${RECEPTION_PATH}/scan`, label: "Scan a pass", icon: QrCodeIcon },
+      { href: `${RECEPTION_PATH}/visitors`, label: "Visitor log", icon: UserGroupIcon },
+    ],
+  },
+  {
+    group: "The desk",
+    items: [
+      { href: `${RECEPTION_PATH}/deliveries`, label: "Deliveries", icon: PackageIcon },
+      { href: `${RECEPTION_PATH}/watchlist`, label: "Watch list", icon: Alert02Icon },
+      { href: `${RECEPTION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon },
+    ],
+  },
+];
+
 /** Each area of the app: its menu, its home, and where the signed-in person's card opens */
-export type Area = "admission" | "gate";
+export type Area = "admission" | "gate" | "reception";
 const AREAS: Record<Area, { nav: NavGroup[]; home: string; account: string; label: string }> = {
   admission: { nav: NAV, home: JOURNEY_PATH, account: ACCOUNT_PATHS.settings, label: "School admin" },
-  gate: { nav: GATE_NAV, home: GATE_PATH, account: `${GATE_PATH}/profile`, label: "Gate" },
+  gate: { nav: GATE_NAV, home: GATE_PATH, account: GATE_ACCOUNT_PATHS.settings, label: "Gate" },
+  reception: { nav: RECEPTION_NAV, home: RECEPTION_PATH, account: RECEPTION_ACCOUNT_PATHS.settings, label: "Reception" },
 };
 
 /** Folded to the icon rail or not; kept for next time on this device */
@@ -113,7 +136,7 @@ function useFolded() {
 
 const pill = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-side-on";
 
-function NavItem({ href, icon: Icon, label, step, on, count, todo, folded, onGo }: { href: string; icon: IconSvgElement; label: string; step?: number; on: boolean; count?: number; todo?: boolean; folded: boolean; onGo: () => void }) {
+function NavItem({ href, icon: Icon, label, step, on, count, folded, onGo }: { href: string; icon: IconSvgElement; label: string; step?: number; on: boolean; count?: number; folded: boolean; onGo: () => void }) {
   const badge = on ? "bg-accent-soft text-side-on-fg" : "bg-side-line text-side-fg";
   return (
     <Link href={href} onClick={onGo} aria-current={on ? "page" : undefined} title={folded ? label : undefined} aria-label={folded ? label : undefined}
@@ -127,13 +150,9 @@ function NavItem({ href, icon: Icon, label, step, on, count, todo, folded, onGo 
         <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums", on ? "bg-side-on-fg text-side-on" : "border border-side-muted text-side-fg")}>{step}</span>
       ) : <HugeiconsIcon icon={Icon} className="size-5 shrink-0" aria-hidden />}
       {!folded && <span className="min-w-0 flex-1 truncate">{label}</span>}
-      {folded ? (
-        todo && <span aria-hidden className="absolute top-2 right-3 size-2 rounded-pill bg-brand-accent" />
-      ) : todo ? (
-        <span className={cn("rounded-pill px-2 text-caption font-semibold", badge)}>To do</span>
-      ) : count ? (
+      {!folded && count !== undefined && (
         <span className={cn("min-w-6 rounded-pill px-2 text-center text-caption font-semibold tabular-nums", badge)}>{count}</span>
-      ) : null}
+      )}
     </Link>
   );
 }
@@ -161,14 +180,15 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const A = AREAS[area];
   const pathname = usePathname();
   const mounted = useMounted();
-  const d = useSetup();
-  const { leave, leaving } = useSignOut();
   const [find, setFind] = useState("");
-  const live = d.steps.filter((s) => s.enabled).length;
-  const school = d.school?.name ?? "Your school";
-  const { data: profile } = useQuery({ queryKey: PROFILE_KEY, queryFn: getProfile, staleTime: 5 * 60_000 });
+  // Reception's figures: the same cached call as its Today page (today/), asked for only in the reception area
+  const desk = useQuery({ queryKey: gateKeys.today("reception"), queryFn: () => getToday("reception"), enabled: area === "reception", staleTime: 30_000, refetchInterval: 60_000 });
+  // Admissions' figures: one call for the whole menu
+  const nav = useNavCounts(area === "admission");
+  const counts: Partial<Record<NavCount, number>> = { ...nav.data, pending: desk.data?.pending || undefined, on_site: desk.data?.on_site || undefined };
+  const { data: me } = useMe();
   // A school admin has no staff name: their email stands in
-  const who = profile?.name || profile?.email || school;
+  const who = me?.user.name || me?.user.email || "";
   const needle = find.trim().toLowerCase();
 
   const groups = A.nav.map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
@@ -196,16 +216,16 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
         aria-current={pathname === A.account ? "page" : undefined}
         className={cn("group mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-pill bg-side-hover py-2 transition-colors duration-150 hover:bg-side-line", pill, folded ? "justify-center px-2" : "px-3")}>
         <span aria-hidden className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-pill bg-side-on text-caption font-bold text-side-on-fg">
-          {profile?.photo_url ? (
+          {me?.user.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- a signed storage link
-            <img src={profile.photo_url} alt="" className="size-full object-cover" />
+            <img src={me.user.photo_url} alt="" className="size-full object-cover" />
           ) : mounted ? initialsOf(who) : ""}
         </span>
         {!folded && (
           <>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-small font-semibold">{mounted ? who : ""}</span>
-              <span className="truncate text-caption text-side-muted">{profile?.role || A.label}</span>
+              <span className="truncate text-caption text-side-muted">{me?.user.role || A.label}</span>
             </span>
             <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-side-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
           </>
@@ -227,21 +247,13 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
             {folded ? <hr className="mx-2 my-3 border-side-line" /> : <h2 className="px-3 pt-4 pb-2 text-caption font-semibold text-side-muted uppercase select-none">{g.group}</h2>}
             <div className="flex flex-col gap-1">
               {g.items.map((i) => {
-                const hint = mounted ? (i.slug ? hintOf(i.slug, d) : { count: live }) : {};
-                return <NavItem key={i.href} {...i} on={pathname === i.href} {...hint} folded={folded} onGo={onGo} />;
+                const { count: kind, ...item } = i;
+                return <NavItem key={i.href} {...item} on={pathname === i.href} count={kind && counts[kind]} folded={folded} onGo={onGo} />;
               })}
             </div>
           </div>
         )) : <p className="px-3 pt-4 text-small text-side-muted">No menu item matches “{find.trim()}”</p>}
       </nav>
-
-      <div className="shrink-0 bg-side-foot px-3 py-2">
-        <button type="button" onClick={() => void leave()} disabled={leaving} title={folded ? "Sign out" : undefined} aria-label={folded ? "Sign out" : undefined}
-          className={cn("flex h-11 w-full items-center justify-center gap-2 rounded-pill text-small font-semibold text-side-fg transition-colors duration-150 hover:bg-side-hover disabled:opacity-60", pill)}>
-          <HugeiconsIcon icon={Logout01Icon} className="size-4" aria-hidden />
-          {!folded && (leaving ? "Signing out…" : "Sign out")}
-        </button>
-      </div>
     </div>
   );
 }
@@ -271,16 +283,22 @@ function Toaster() {
 }
 
 /** Where you are, for the header: the menu group and the page */
-const ACCOUNT: Record<string, string> = { [ACCOUNT_PATHS.settings]: "Settings", [ACCOUNT_PATHS.profile]: "Profile", [ACCOUNT_PATHS.preferences]: "Preferences" };
+const ACCOUNT: Record<string, string> = {
+  [ACCOUNT_PATHS.settings]: "Settings", [ACCOUNT_PATHS.profile]: "Profile", [ACCOUNT_PATHS.preferences]: "Preferences",
+  [GATE_ACCOUNT_PATHS.settings]: "Settings", [GATE_ACCOUNT_PATHS.profile]: "Profile", [GATE_ACCOUNT_PATHS.preferences]: "Preferences",
+  [RECEPTION_ACCOUNT_PATHS.settings]: "Settings", [RECEPTION_ACCOUNT_PATHS.profile]: "Profile", [RECEPTION_ACCOUNT_PATHS.preferences]: "Preferences",
+};
 
 function placeOf(pathname: string) {
-  if (ACCOUNT[pathname] || pathname === `${GATE_PATH}/profile`) return { group: "Account", title: ACCOUNT[pathname] ?? "Profile" };
-  for (const g of [...NAV, ...GATE_NAV]) {
+  if (ACCOUNT[pathname]) return { group: "Account", title: ACCOUNT[pathname] };
+  for (const g of [...NAV, ...GATE_NAV, ...RECEPTION_NAV]) {
     const item = g.items.find((i) => i.href === pathname);
     if (item) return { group: g.group, title: item.label };
   }
   if (pathname.startsWith(`${GATE_PATH}/visitors/`)) return { group: "Gate", title: "Visitor pass" };
   if (pathname.startsWith(`${GATE_PATH}/add/`)) return { group: "Gate", title: "Add a visitor" };
+  if (pathname.startsWith(`${RECEPTION_PATH}/visitors/`)) return { group: "Reception", title: "Visitor pass" };
+  if (pathname.startsWith(`${RECEPTION_PATH}/add/`)) return { group: "Reception", title: "Add a visitor" };
   return { group: "Set-up", title: "Set-up" };
 }
 
@@ -307,7 +325,7 @@ function CampusBar() {
 function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname();
   const mounted = useMounted();
-  const school = useSetup((s) => s.school?.name);
+  const school = useMe().data?.school?.name;
   const { group, title } = placeOf(pathname);
 
   return (
@@ -372,6 +390,15 @@ export function AdminShell({ area = "admission", children }: { area?: Area; chil
   // One per browser tab: the set-up lists cache their pages here
   const [queries] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
 
+  // Any saved change, from any page, can move the side menu's counts
+  useEffect(() => {
+    const id = http.interceptors.response.use((response) => {
+      if (response.config.method !== "get") void queries.invalidateQueries({ queryKey: admissionKeys.counts });
+      return response;
+    });
+    return () => http.interceptors.response.eject(id);
+  }, [queries]);
+
   useEffect(
     () =>
       useSetup.subscribe((st, prev) => {
@@ -397,7 +424,7 @@ export function AdminShell({ area = "admission", children }: { area?: Area; chil
         {open && <button type="button" aria-label="Close the menu" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-canvas/60 backdrop-blur-xs lg:hidden" />}
         <aside aria-label="Menu"
           className={cn("z-50 print:hidden shrink-0 transition-[width,translate] duration-200 lg:relative",
-            folded ? "lg:w-19" : "lg:w-68",
+            folded ? "lg:w-19" : "lg:w-76",
             "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[min(19rem,88vw)] max-lg:shadow-float",
             open ? "max-lg:translate-x-0" : "max-lg:invisible max-lg:-translate-x-full")}>
           {/* Phones never get the icon rail */}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDebounce } from "@/hooks/use-debounce";
+import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef, type RowSelectionState } from "@tanstack/react-table";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -40,15 +41,6 @@ export type Column<T> = {
 export type RowAction<T> = { label: (row: T) => string; icon: IconSvgElement; onClick: (row: T) => void; destructive?: boolean };
 
 const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden", lg: "max-lg:hidden" };
-
-function useDebounced<T>(value: T, ms = 350) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 /** A soft status chip: a tint with the colour's own text */
 const TONES = {
@@ -133,7 +125,7 @@ function SkeletonRows({ cols }: { cols: number }) {
  * menu after Edit; `onDeleteRows` lets ticked rows be deleted together, after a confirm.
  */
 export function DataTable<T>({
-  title, sub, add, toolbar, before, queryKey, version, fetchPage, filters, columns, rowKey, onOpen, isOpen, actions, onDeleteRows, noun, search, empty,
+  title, sub, add, toolbar, before, queryKey, version, fetchPage, filters, columns, rowKey, onOpen, isOpen, actions, onDeleteRows, bulk, noun, search, empty,
 }: {
   title: string;
   sub: string;
@@ -154,6 +146,8 @@ export function DataTable<T>({
   isOpen?: (row: T) => boolean;
   actions?: RowAction<T>[];
   onDeleteRows?: (rows: T[]) => Promise<void>;
+  /** Another thing to do with the ticked rows, before Delete */
+  bulk?: { label: string; icon: IconSvgElement; onClick: (rows: T[]) => void };
   /** "campus" / "campuses", for the count and the empty text */
   noun: [string, string];
   search: string;
@@ -167,7 +161,7 @@ export function DataTable<T>({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
-  const q = useDebounced(text.trim());
+  const q = useDebounce(text.trim());
   // Empty filters aren't sent
   const sent = Object.fromEntries(Object.entries(filters ?? {}).filter(([, v]) => v));
   const filterKey = JSON.stringify(sent);
@@ -303,6 +297,7 @@ export function DataTable<T>({
             <span className="text-small font-semibold text-foreground">{ticked.length} ticked</span>
             <Button variant="ghost" size="sm" onClick={() => setPicked({})}>Clear</Button>
             <span className="flex-1" />
+            {bulk && <Button variant="outline" size="sm" onClick={() => bulk.onClick(ticked)}><HugeiconsIcon icon={bulk.icon} data-icon="inline-start" /> {bulk.label}</Button>}
             <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}><HugeiconsIcon icon={Delete02Icon} data-icon="inline-start" /> Delete {ticked.length}</Button>
           </div>
         )}

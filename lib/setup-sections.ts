@@ -32,6 +32,19 @@ export const SETUP_PATH = `${ADMISSION_PATH}/setup`;
 export const JOURNEY_PATH = `${SETUP_PATH}/journey`;
 export const sectionPath = (slug: SectionSlug) => `${SETUP_PATH}/${slug}`;
 export const ACCOUNT_PATHS = { settings: `${ADMISSION_PATH}/settings`, profile: `${ADMISSION_PATH}/profile`, preferences: `${ADMISSION_PATH}/preferences` } as const;
+export const GATE_ACCOUNT_PATHS = { settings: `${GATE_PATH}/settings`, profile: `${GATE_PATH}/profile`, preferences: `${GATE_PATH}/preferences` } as const;
+/** The reception desk: approves walk-ins, greets visitors, gets their host to them and closes the day */
+export const RECEPTION_PATH = "/reception";
+export const RECEPTION_ACCOUNT_PATHS = { settings: `${RECEPTION_PATH}/settings`, profile: `${RECEPTION_PATH}/profile`, preferences: `${RECEPTION_PATH}/preferences` } as const;
+
+/** The account pages (Settings, Profile, Preferences) for the area a pathname is in: the gate, reception, or admissions */
+export const accountPaths = (pathname: string) =>
+  pathname.startsWith(GATE_PATH) ? GATE_ACCOUNT_PATHS : pathname.startsWith(RECEPTION_PATH) ? RECEPTION_ACCOUNT_PATHS : ACCOUNT_PATHS;
+
+/** A visitor desk: the gate or reception. Each has its own API (/api/arrivee/gate/, /api/arrivee/reception/) and pages. */
+export type DeskArea = "gate" | "reception";
+export const DESK_PATH: Record<DeskArea, string> = { gate: GATE_PATH, reception: RECEPTION_PATH };
+export const deskAreaOf = (pathname: string): DeskArea => (pathname.startsWith(RECEPTION_PATH) ? "reception" : "gate");
 
 /** The admissions team's own pages (Home and, later, leads, applications and visits): they follow the header's campus bar */
 export const isAdmissionsPage = (pathname: string) => pathname.startsWith(ADMISSION_PATH) && !pathname.startsWith(SETUP_PATH) && !Object.values(ACCOUNT_PATHS).includes(pathname as (typeof ACCOUNT_PATHS)[keyof typeof ACCOUNT_PATHS]);
