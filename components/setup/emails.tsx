@@ -7,9 +7,9 @@ import { Labelled, Select } from "@/components/setup/canvas";
 import { SheetForm } from "@/components/setup/sheet-form";
 import { Button } from "@/components/ui/button";
 import { useDraft, useSaving } from "@/hooks/use-draft";
-import { saveJourney } from "@/services/journey.service";
+import { getEmailSetup, saveEmailSetup, type StepTemplate } from "@/api/email.api";
 import { Group, Hint } from "@/components/setup/inspector";
-import { btn, btnGhost, control, ImagePick, MAX_IMAGE_MB, Segmented, SwitchRow, Tag } from "@/components/setup/ui";
+import { btn, btnGhost, control, Segmented, SwitchRow, Tag } from "@/components/setup/ui";
 import {
   blankEmail, DEFAULT_BRAND, emailErrors, emailHtml, emailsOf, PLACEHOLDERS, TRIGGERS, whenText,
   type Brand, type EmailTemplate, type Trigger, type Unit,
@@ -38,15 +38,40 @@ function useSample() {
       "test date": "Saturday, 28 November 2026", "test time": "11:00 AM", "test mode": "On campus", amount: "₹25,000",
       "due date": "7 December 2026", "respond by": "30 November 2026", receipt: "TXN-48213",
     } as Record<string, string>,
-    logo: campuses.find((x) => x.logo)?.logo,
     school: school?.name ?? "Your school",
   };
 }
 
-/** Changes one email; the step keeps its own copy from the first change */
-/** The steps as the server last had them: closing a drawer without Save puts these back */
-let savedSteps = "";
-export const rememberSavedEmails = () => { savedSteps = JSON.stringify(useSetup.getState().steps); };
+/** The enquiry's emails sit on this made-up step: sent when a lead is captured, before any child is added */
+export const LEAD_STEP = "lead";
+
+/** The step an email belongs to, the enquiry included */
+export function emailStep(d: Pick<Data, "steps" | "leadEmails">, stepId: string): Step | undefined {
+  if (stepId !== LEAD_STEP) return d.steps.find((s) => s.id === stepId);
+  return { id: LEAD_STEP, title: "Enquiry captured", emails: d.leadEmails ?? [] } as Step;
+}
+
+/** Templates of steps no longer in the journey: kept on the server, sent back untouched */
+let others: StepTemplate[] = [];
+/** The emails and branding as the server last had them: closing a drawer without Save puts these back */
+let saved = "";
+const snapshot = (d: Data) => JSON.stringify({ steps: d.steps.map((s) => [s.id, s.emails]), lead: d.leadEmails, brand: d.brand });
+
+/** Puts the server's templates and branding in the store (the editor works on them there) */
+function applySetup({ templates, brand }: { templates: StepTemplate[]; brand: Brand }) {
+  const strip = (t: StepTemplate): EmailTemplate => { const { stepId, ...rest } = t; void stepId; return rest; };
+  useSetup.getState().sync((d) => {
+    d.steps.forEach((s) => { s.emails = templates.filter((t) => t.stepId === s.id).map(strip); });
+    d.leadEmails = templates.filter((t) => t.stepId === LEAD_STEP).map(strip);
+    d.brand = brand;
+  });
+  const known = new Set([LEAD_STEP, ...useSetup.getState().steps.map((s) => s.id)]);
+  others = templates.filter((t) => !known.has(t.stepId));
+  saved = snapshot(useSetup.getState());
+}
+
+/** The Emails page's loader: after the journey (its steps name the groups) */
+export const loadEmails = async () => applySetup(await getEmailSetup());
 
 /**
  * An email's drawer. The email is part of the journey, so Save sends the journey; closing without saving puts
@@ -54,11 +79,18 @@ export const rememberSavedEmails = () => { savedSteps = JSON.stringify(useSetup.
  */
 function EmailForm({ title, description, extra, children }: { title: string; description: string; extra?: React.ReactNode; children: React.ReactNode }) {
   const { select, notify, sync } = useSetup();
-  const current = useSetup((s) => JSON.stringify(s.steps));
+  const current = useSetup(snapshot);
   const { saving, error, run } = useSaving();
-  const dirty = current !== savedSteps;
+  const dirty = current !== saved;
+  // Closed without saving: the emails go back to what the server has
   useEffect(() => () => {
-    if (JSON.stringify(useSetup.getState().steps) !== savedSteps && savedSteps) sync((d) => { d.steps = JSON.parse(savedSteps); });
+    if (!saved || snapshot(useSetup.getState()) === saved) return;
+    const back = JSON.parse(saved) as { steps: [string, EmailTemplate[] | undefined][]; lead?: EmailTemplate[]; brand?: Brand };
+    sync((d) => {
+      d.steps.forEach((s) => { const was = back.steps.find(([id]) => id === s.id); if (was) s.emails = was[1]; });
+      d.leadEmails = back.lead;
+      d.brand = back.brand;
+    });
   }, [sync]);
   const save = () => run(async () => {
     await saveEmails();
@@ -73,17 +105,23 @@ function EmailForm({ title, description, extra, children }: { title: string; des
   );
 }
 
-/** Sends the journey (where the emails live) and remembers it as saved */
+/** Sends every template and the branding to the server, and takes back what it saved (new emails get their ids) */
 async function saveEmails() {
-  const { name, template, stages, steps } = useSetup.getState();
-  await saveJourney({ name, template, stages, steps });
-  rememberSavedEmails();
+  const d = useSetup.getState();
+  const tag = (stepId: string) => (t: EmailTemplate): StepTemplate => ({ ...t, stepId });
+  const templates = [...(d.leadEmails ?? []).map(tag(LEAD_STEP)), ...d.steps.flatMap((s) => (s.emails ?? []).map(tag(s.id))), ...others];
+  applySetup(await saveEmailSetup(templates, brandOf(d)));
 }
 
 function useEmailEdit(stepId: string) {
   const edit = useSetup((s) => s.edit);
   return (fn: (list: EmailTemplate[]) => void, key?: string) =>
-    edit((d) => { const st = d.steps.find((s) => s.id === stepId)!; st.emails = emailsOf(st); fn(st.emails); }, key);
+    edit((d) => {
+      if (stepId === LEAD_STEP) { d.leadEmails = d.leadEmails ?? []; fn(d.leadEmails); return; }
+      const st = d.steps.find((s) => s.id === stepId)!;
+      st.emails = emailsOf(st);
+      fn(st.emails);
+    }, key);
 }
 
 /* ---------- canvas ---------- */
@@ -91,9 +129,9 @@ function useEmailEdit(stepId: string) {
 function Preview({ t, step }: { t: EmailTemplate; step?: Step }) {
   const { select, notify, ...d } = useSetup();
   const brand = brandOf(d);
-  const { values, logo, school } = useSample();
+  const { values, school } = useSample();
   const [width, setWidth] = useState<"desktop" | "phone">("desktop");
-  const html = emailHtml(t, brand, school, values, logo);
+  const html = emailHtml(t, brand, school, values);
   const subject = t.subject.replace(/\{([^{}]+)\}/g, (m, k: string) => values[k.trim().toLowerCase()] ?? m);
   return (
     <div className="flex flex-col gap-4">
@@ -102,7 +140,7 @@ function Preview({ t, step }: { t: EmailTemplate; step?: Step }) {
       </button>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-small text-fg-muted">{step ? `${step.title} · ${whenText(t)}` : "Branding, shown on every email"}</p>
+          <p className="text-small text-fg-muted">{step ? `${step.title} · ${whenText(t, step.id)}` : "Branding, shown on every email"}</p>
           <h1 className="text-h2 font-semibold tracking-tight text-fg">{subject || "No subject yet"}</h1>
           <p className="text-small text-fg-muted">From {brand.fromName || "Admissions Team"}{brand.replyTo && ` · replies go to ${brand.replyTo}`} · to {values["parent name"]}</p>
         </div>
@@ -127,17 +165,18 @@ export function Emails() {
   const brand = brandOf(d);
   const journey = ordered({ steps, stages }).filter((s) => s.enabled);
 
+  const lead = emailStep({ steps, leadEmails: d.leadEmails }, LEAD_STEP)!;
   if (sel.kind === "email") {
-    const step = steps.find((s) => s.id === sel.stepId);
+    const step = emailStep({ steps, leadEmails: d.leadEmails }, sel.stepId);
     const t = step && emailsOf(step).find((x) => x.id === sel.id);
     if (t) return <Preview t={t} step={step} />;
   }
   if (sel.kind === "brand") {
-    const first = journey.map((s) => emailsOf(s)[0]).find(Boolean);
+    const first = [lead, ...journey].map((s) => emailsOf(s)[0]).find(Boolean);
     if (first) return <Preview t={first} />;
   }
 
-  const count = journey.reduce((n, s) => n + emailsOf(s).filter((t) => t.on).length, 0);
+  const count = [lead, ...journey].reduce((n, s) => n + emailsOf(s).filter((t) => t.on).length, 0);
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -161,12 +200,13 @@ export function Emails() {
         </span>
       </button>
 
+      <StepEmails step={lead} />
       {journey.map((s, i) => <StepEmails key={s.id} step={s} n={i + 1} />)}
     </div>
   );
 }
 
-function StepEmails({ step, n }: { step: Step; n: number }) {
+function StepEmails({ step, n }: { step: Step; n?: number }) {
   const { sel, select } = useSetup();
   const change = useEmailEdit(step.id);
   const list = emailsOf(step);
@@ -177,7 +217,7 @@ function StepEmails({ step, n }: { step: Step; n: number }) {
   };
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex items-baseline gap-2 text-h3 font-semibold text-fg"><span className="text-small text-fg-muted tabular-nums">{n}</span>{step.title}</h2>
+      <h2 className="flex items-baseline gap-2 text-h3 font-semibold text-fg">{n && <span className="text-small text-fg-muted tabular-nums">{n}</span>}{step.title}</h2>
       {list.length ? (
         <ul className="flex flex-col gap-2">
           {list.map((t) => {
@@ -190,7 +230,7 @@ function StepEmails({ step, n }: { step: Step; n: number }) {
                   <HugeiconsIcon icon={Mail01Icon} className="size-5 shrink-0 text-fg-muted" aria-hidden />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={cn("truncate text-body font-semibold", t.on ? "text-fg" : "text-fg-muted")}>{t.subject || "No subject yet"}</span>
-                    <span className="text-small text-fg-muted">{whenText(t)}</span>
+                    <span className="text-small text-fg-muted">{whenText(t, step.id)}</span>
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {t.trigger === "reminder" && <Tag>Reminder</Tag>}
@@ -257,7 +297,7 @@ export function EmailPanel({ step, t }: { step: Step; t: EmailTemplate }) {
           <Labelled id="em-trigger" label={<>Send{star}</>}>
             <Select id="em-trigger" value={t.trigger}
               onChange={(e) => { const trigger = e.target.value as Trigger; upd({ trigger, ...(trigger === "reminder" && !t.after && { after: 24, unit: "hours" as Unit }) }); }}>
-              {Object.entries(TRIGGERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(TRIGGERS).filter(([k]) => step.id !== LEAD_STEP || k === "start" || k === "staff").map(([k, v]) => <option key={k} value={k}>{step.id === LEAD_STEP && k === "start" ? "When an enquiry comes in" : v}</option>)}
             </Select>
           </Labelled>
           {t.trigger !== "staff" && (
@@ -274,7 +314,7 @@ export function EmailPanel({ step, t }: { step: Step; t: EmailTemplate }) {
           <Hint>
             {t.trigger === "staff" ? "A counsellor sends it from the family's application, for example after scheduling a test."
               : t.trigger === "reminder" ? "Sent once, only if the family is still on this step then. Reminders stop when admission closes for their year."
-              : t.after ? `Sent ${whenText(t).toLowerCase()}.` : "0 sends it straight away."}
+              : t.after ? `Sent ${whenText(t, step.id).toLowerCase()}.` : "0 sends it straight away."}
           </Hint>
         </Group>
 
@@ -349,15 +389,16 @@ function Colour({ id, label, value, onChange }: { id: string; label: string; val
 export function BrandPanel() {
   const { edit, select, notify, ...d } = useSetup();
   const { draft: b, patch, dirty } = useDraft(brandOf(d));
+  const { saving, error, run } = useSaving();
   const upd = patch;
   const emailOk = !b.replyTo || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.replyTo);
   const webOk = !b.website || /^https?:\/\/\S+\.\S+/.test(b.website);
   return (
     <SheetForm title="Email branding" description="How every email to families looks" canSave={dirty && emailOk && webOk} why={dirty ? "Fix the highlighted fields" : "Change something to save"}
-      onSubmit={() => { edit((x) => { x.brand = b; }); notify("Email branding saved"); select({ kind: "emails" }); }}>
+      saving={saving} error={error}
+      onSubmit={() => void run(async () => { edit((x) => { x.brand = b; }); await saveEmails(); notify("Email branding saved"); select({ kind: "emails" }); })}>
         <Group title="Look">
-          <ImagePick id="br-logo" label="Email logo" value={b.logo} onChange={(v) => upd({ logo: v || undefined })}
-            hint={`A wide logo on a white or clear background works best. Without one, the first campus logo is used. Up to ${MAX_IMAGE_MB} MB.`} />
+          <Hint>Emails show your school&apos;s name at the top.</Hint>
           <Colour id="br-accent" label="Accent colour" value={b.accent} onChange={(accent) => upd({ accent })} />
           <Hint>The bar along the top and the label above each heading.</Hint>
           <Colour id="br-button" label="Button colour" value={b.button} onChange={(button) => upd({ button })} />

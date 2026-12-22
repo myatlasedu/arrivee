@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Alert02Icon, Analytics01Icon, ArrowLeftDoubleIcon, ArrowRight01Icon, Moon02Icon, PackageIcon, School01Icon, UserCheck01Icon, Location01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, QrCodeIcon, UserAdd01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { initialsOf } from "@/components/account/ui";
-import { BrandMark } from "@/components/auth/brand-mark";
+import { BrandMark, Logo } from "@/components/auth/brand-mark";
 import { btnSolid, useMounted } from "@/components/setup/ui";
 import { applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
 import { ACCOUNT_PATHS, ADMISSION_PATH, GATE_ACCOUNT_PATHS, GATE_PATH, RECEPTION_ACCOUNT_PATHS, RECEPTION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
@@ -68,7 +68,7 @@ const NAV: NavGroup[] = [
     ],
   },
   { group: "People", items: [{ href: `${ADMISSION_PATH}/families`, label: "Families", icon: UserMultipleIcon }] },
-  { group: "Insight", items: [{ href: `${ADMISSION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon }] },
+  { group: "Insight", items: [{ href: `${ADMISSION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon }, { href: `${ADMISSION_PATH}/emails`, label: "Emails to families", icon: Mail01Icon }] },
   // The admin keeps slots under Your school
   { group: "Set-up", counsellorOnly: true, items: [{ href: `${ADMISSION_PATH}/slots`, label: "Calendar and slots", icon: Calendar03Icon, count: "visit_slots" }] },
   { group: "Journey", adminOnly: true, items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
@@ -207,8 +207,8 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
     <div className="flex h-full flex-col bg-side text-side-fg">
       <div className={cn("relative flex h-20 shrink-0 items-center gap-3", folded ? "justify-center px-4" : "px-5")}>
         <Link href={home} onClick={onGo} aria-label="Arrivee, home" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
-          <BrandMark className="size-10" />
-          {!folded && <span className="text-h3 font-bold tracking-tight">Arrivee</span>}
+          {/* White on the pine menu: the whole logo, or just the pin when folded */}
+          {folded ? <BrandMark className="h-10 w-auto text-side-fg" /> : <Logo className="h-9 text-side-fg" />}
         </Link>
         {/* Wide screens: the round button on the menu's edge folds it to icons. Phones: close the menu */}
         <button type="button" onClick={fold} aria-label={folded ? "Expand the menu" : "Collapse the menu"} aria-expanded={!folded}

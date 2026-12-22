@@ -1,14 +1,11 @@
-// Family emails, after keyed-backend admission/tasks.py: one branded layout for every email (EMAIL_HTML /
-// admission_email), the step emails (step_email), the reminder timings (send_admission_reminders) and the
-// {placeholders} the counsellor's own email uses (StaffLeadEmailAPIView).
-// ponytail: the backend's templates are still in code; these are what a per-school template table would hold.
+// Family emails. The templates live on keyed-backend (arrivee_email_template, api/email.api.ts) and the backend sends
+// them (arrivee/tasks.py). This file has their shape, the checks the editor shows, and emailHtml(): the preview, the
+// same layout as the backend's render_email (arrivee/serializers.py). Change one, change the other.
 
 /** How every family email looks: the school's own branding */
 export type Brand = {
   /** The small label above each heading, e.g. "Green Valley Admissions" */
   portal: string;
-  /** Data URL; blank uses the first campus logo, then the school name */
-  logo?: string;
   /** The top bar and the section label */
   accent: string;
   /** The button */
@@ -22,7 +19,7 @@ export type Brand = {
 };
 
 export const DEFAULT_BRAND: Brand = {
-  portal: "Admissions", accent: "#9b2a26", button: "#1d2b45", fromName: "Admissions Team", replyTo: "", phone: "", website: "", tagline: "",
+  portal: "Admissions", accent: "#124B43", button: "#124B43", fromName: "Admissions Team", replyTo: "", phone: "", website: "", tagline: "",
 };
 
 export type Trigger = "start" | "done" | "reminder" | "staff";
@@ -84,87 +81,18 @@ export function emailErrors(t: EmailTemplate) {
   return e;
 }
 
-export const whenText = (t: EmailTemplate) => {
+/** stepId "lead": the enquiry's emails, sent when a lead comes in */
+export const whenText = (t: EmailTemplate, stepId?: string) => {
   const wait = t.after > 0 ? `${t.after} ${t.after === 1 ? t.unit.slice(0, -1) : t.unit}` : "";
+  if (stepId === "lead" && t.trigger !== "staff") return wait ? `${wait} after an enquiry comes in` : "Instantly when an enquiry comes in";
   if (t.trigger === "reminder") return `Reminder after ${wait || "…"} if the step isn't done`;
   if (t.trigger === "staff") return "When admissions sends it";
   const what = t.trigger === "start" ? "the family reaches this step" : "the family finishes this step";
   return wait ? `${wait} after ${what}` : `Instantly when ${what}`;
 };
 
-/* ---------- the standard emails, by journey step id (from the backend's step_email and reminders) ---------- */
-
-const mk = (p: Partial<EmailTemplate> & Pick<EmailTemplate, "trigger" | "subject" | "section" | "title" | "body">): Omit<EmailTemplate, "id"> => ({
-  on: true, after: 0, unit: "hours", rows: [], button: "", signoff: "Warm regards,", team: "Admissions Team", ...p,
-});
-
-const STANDARD: Record<string, Omit<EmailTemplate, "id">[]> = {
-  form: [
-    mk({ trigger: "start", subject: "Thank you for registering with {school}", section: "Application", title: "Thank you for your enquiry",
-      body: "Thank you for your interest in {school}. We have received your enquiry for **{student first name}** at **{campus}**.\n\nOur Admissions Team will be in touch with the next steps. You may also begin your application now.",
-      rows: ["Reference | {reference}"], button: "Begin your application" }),
-    mk({ trigger: "reminder", after: 24, subject: "Finish {student first name}'s application", section: "Application", title: "Your application is waiting",
-      body: "You started an application for **{student first name}** at **{campus}**. It takes about 15 minutes to finish, and your answers so far are saved.\n\nIf you need help, reply to this email or call us.",
-      button: "Continue your application" }),
-    mk({ trigger: "reminder", after: 5, unit: "days", subject: "A last reminder about {student first name}'s application", section: "Application", title: "Your application isn't finished yet",
-      body: "**{student first name}**'s application at **{campus}** is still incomplete. Places for {academic year} fill up, so please finish it soon.",
-      rows: ["Reference | {reference}"], button: "Finish your application" }),
-  ],
-  regfee: [
-    mk({ trigger: "done", subject: "Registration fee received", section: "Registration", title: "Payment received", signoff: "Regards,",
-      body: "We have received the registration fee for **{student first name}**'s application. Thank you.\n\nThe next step is to select an available school visit time.",
-      rows: ["Amount received | {amount}", "Receipt | {receipt}"], button: "Book your visit" }),
-    mk({ trigger: "reminder", after: 48, subject: "Registration fee due for {student first name}", section: "Fees & Payment", title: "Your registration fee is due",
-      body: "Thank you for submitting **{student first name}**'s application. To move it forward, please pay the registration fee.",
-      rows: ["Amount due | {amount}", "Reference | {reference}"], button: "Pay the registration fee" }),
-  ],
-  slot: [
-    mk({ trigger: "done", subject: "Your campus visit is confirmed", section: "School Visit", title: "Your visit is confirmed",
-      body: "Your visit to **{campus}** for **{student first name}** has been confirmed. We look forward to meeting your family.\n\nPlease arrive at your booked time and bring a valid photo ID. Your visitor pass is in your journey.\n\nA campus visit is part of the admissions process and is not an offer of admission.",
-      rows: ["Date | {visit date}", "Time | {visit time}", "Gate | {gate}"], button: "View visit details" }),
-    mk({ trigger: "reminder", after: 48, subject: "Book your visit to {campus}", section: "School Visit", title: "Choose a time to visit",
-      body: "Thank you for paying the registration fee for **{student first name}**. Please choose a time to visit **{campus}** and meet our team.",
-      button: "Book your visit" }),
-  ],
-  test: [
-    mk({ trigger: "staff", subject: "Aptitude test scheduled", section: "Aptitude Test", title: "Your test appointment", signoff: "Regards,",
-      body: "The aptitude test appointment for **{student first name}** is confirmed.\n\nPlease see your journey for the venue or online instructions and anything to bring.",
-      rows: ["Date | {test date}", "Time | {test time}", "Format | {test mode}"], button: "View test instructions" }),
-  ],
-  review: [
-    mk({ trigger: "start", subject: "Your application is under review", section: "Admissions Decision", title: "Your application is under review", signoff: "Regards,",
-      body: "**{student first name}**'s application has moved to the review stage. Our Admissions Team will contact you once a decision is available.\n\nNo further action is needed at this stage unless the school asks for more information.",
-      button: "View application status" }),
-    mk({ trigger: "staff", subject: "An update on {student first name}'s application", section: "Admissions Decision", title: "Your application is on the waitlist",
-      body: "Thank you for the time you have given to the admissions process. At present, we are unable to confirm a place for **{student first name}** in **{grade}**. The application has been placed on our waitlist for **{academic year}**.\n\nWe will contact you if the application status changes. No action is needed now.",
-      button: "View application status" }),
-    mk({ trigger: "staff", subject: "Application status update", section: "Admissions Decision", title: "An update on your application",
-      body: "Thank you for considering **{campus}** and for taking the time to complete the admissions process.\n\nAfter careful consideration, we are unable to offer **{student first name}** a place for **{academic year}**. We appreciate your interest in the school and wish your family the very best." }),
-  ],
-  offer: [
-    mk({ trigger: "start", subject: "Offer of admission for {student first name}", section: "Admissions Decision", title: "An offer of admission",
-      body: "We are pleased to offer **{student first name}** a place in **{grade}** at **{campus}** for **{academic year}**.\n\nYour formal offer letter is ready. Please review the terms and respond by **{respond by}**. The letter explains the next steps, including documents and fees.",
-      rows: ["Year group | {grade}", "Respond by | {respond by}"], button: "View offer letter" }),
-    mk({ trigger: "reminder", after: 5, unit: "days", subject: "{student first name}'s offer closes soon", section: "Admissions Decision", title: "Your offer closes on {respond by}",
-      body: "The offer of a place for **{student first name}** in **{grade}** at **{campus}** closes on **{respond by}**. Please accept it before then to keep the place.\n\nYour counsellor, {counsellor}, can answer any questions.",
-      button: "Respond to the offer" }),
-  ],
-  admfee: [
-    mk({ trigger: "start", subject: "Fee invoice for {student first name}", section: "Fees & Payment", title: "Admissions fee invoice", signoff: "Regards,", team: "Accounts Team",
-      body: "Thank you for accepting the offer for **{student first name}**. The admissions fee invoice is now ready.\n\nAccepting the offer does not by itself reserve the seat; it is secured once the fee is received. Please pay by **{due date}**.",
-      rows: ["Amount due | {amount}", "Due date | {due date}"], button: "View invoice" }),
-    mk({ trigger: "done", subject: "Admission fee received", section: "Fees & Payment", title: "Payment received", signoff: "Regards,", team: "Accounts Team",
-      body: "We have received the admissions fee payment for **{student first name}**. The receipt is in your journey.\n\nYou can now complete the remaining joining formalities.",
-      rows: ["Receipt | {receipt}", "Amount received | {amount}"], button: "View receipt" }),
-    mk({ trigger: "reminder", after: 4, unit: "days", subject: "Admission fee due by {due date}", section: "Fees & Payment", title: "Your admission fee is due", team: "Accounts Team",
-      body: "This is a reminder that the admission fee for **{student first name}** in **{grade}** is due by **{due date}**. The seat is secured only once the fee is received.",
-      rows: ["Amount due | {amount}", "Due date | {due date}"], button: "Pay the admission fee" }),
-  ],
-};
-
-/** A step's emails: its own once changed, else the standard ones (ids stable so they can be selected) */
-export const emailsOf = (s: { id: string; emails?: EmailTemplate[] }): EmailTemplate[] =>
-  s.emails ?? (STANDARD[s.id] ?? []).map((t, i) => ({ ...structuredClone(t), id: `${s.id}-std-${i}` }));
+/** A step's emails, as loaded from the server (Emails page) */
+export const emailsOf = (s: { emails?: EmailTemplate[] }): EmailTemplate[] => s.emails ?? [];
 
 export const blankEmail = (id: string): EmailTemplate => ({
   id, on: true, trigger: "reminder", after: 24, unit: "hours", subject: "", section: "", title: "",
@@ -195,7 +123,7 @@ export function emailHtml(t: EmailTemplate, brand: Brand, school: string, values
   const btn = t.button.trim()
     ? `<table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 40px;"><tr><td bgcolor="${button}"><a href="#" style="display:inline-block;padding:18px 56px;${font}font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;white-space:nowrap;">${esc(fill(t.button))}&nbsp;&nbsp;&rarr;</a></td></tr></table>`
     : "";
-  const src = brand.logo || logo;
+  const src = logo;
   const logoHtml = src
     ? `<img src="${esc(src)}" height="48" alt="${esc(school)}" style="display:block;height:48px;width:auto;border:0;">`
     : `<span style="${font}font-size:18px;font-weight:700;color:#1d2b45;">${esc(school)}</span>`;

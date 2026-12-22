@@ -8,6 +8,7 @@ import {
   CheckmarkCircle02Icon, PlusSignIcon, Delete02Icon, Download01Icon, File01Icon, PencilEdit02Icon, Tick02Icon, UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import { DESK_METHODS, type Application, type FamilyFile } from "@/api/admissions.api";
+import { FamilyEmails } from "@/components/admissions/emails-log";
 import { LeadCard } from "@/components/admissions/lead";
 import { channelLabel, ChildForm, LeadForm, RemoveFamily } from "@/components/admissions/leads";
 import { APPLICATION_STATUSES, dateOnly, dateTime, inr, LoadError, Pill, StatusPill } from "@/components/admissions/ui";
@@ -213,7 +214,7 @@ function stateOf(a: Application, st: Step): StepState {
   if (row?.status === "done" || row?.status === "skipped" || row?.status === "submitted") return row.status;
   return st.id === a.current_step && a.status === "in_progress" ? "now" : "todo";
 }
-const TABS = [["overview", "Overview"], ["visit", "Visit"], ["payments", "Payments"], ["documents", "Documents"], ["notes", "Notes"], ["audit", "Audit"]] as const;
+const TABS = [["overview", "Overview"], ["visit", "Visit"], ["payments", "Payments"], ["documents", "Documents"], ["notes", "Notes"], ["emails", "Emails"], ["audit", "Audit"]] as const;
 
 function ChildFile({ a, file, onNote }: { a: Application; file: FamilyFile; onNote: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("overview");
@@ -234,6 +235,7 @@ function ChildFile({ a, file, onNote }: { a: Application; file: FamilyFile; onNo
       {tab === "payments" && <PaymentsTab a={a} />}
       {tab === "documents" && <DocumentsTab a={a} />}
       {tab === "notes" && <NotesTab file={file} childId={a.id} onAdd={onNote} />}
+      {tab === "emails" && <FamilyEmails family={file.family.id} application={a.id} />}
       {tab === "audit" && <AuditTab file={file} childId={a.id} />}
     </>
   );

@@ -5,7 +5,7 @@ import { ArrowDown02Icon, ArrowRight01Icon, ArrowUp02Icon, Cancel01Icon, Copy01I
 import { deleteField, duplicateField, Labelled, linkedReason, Select } from "@/components/setup/canvas";
 import { dragSource, useDropList } from "@/components/setup/dnd";
 import { defaultOptions, FIELD_TYPES, OWNERS, PICKABLE } from "@/components/setup/field-types";
-import { BrandPanel, EmailPanel } from "@/components/setup/emails";
+import { BrandPanel, EmailPanel, emailStep } from "@/components/setup/emails";
 import { GradePanel } from "@/components/setup/grades";
 import { CampusBrandPanel } from "@/components/setup/branding";
 import { FeePlanPanel } from "@/components/setup/fees";
@@ -717,7 +717,7 @@ export function Inspector() {
     if (c && g) return <GradePanel key={g.id} c={c} g={g} />;
   }
   if (sel.kind === "email") {
-    const st = s.steps.find((x) => x.id === sel.stepId);
+    const st = emailStep(s, sel.stepId);
     const t = st && emailsOf(st).find((x) => x.id === sel.id);
     if (st && t) return <EmailPanel key={t.id} step={st} t={t} />;
   }

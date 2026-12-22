@@ -38,6 +38,16 @@
   --mint-500: #3fb079;
   --amber-300: #e8b04b;
   --black: #000000;
+  /* Arrivee brand (launch package): Pine leads; the icon's top, middle and base; Ink, Slate, Line and Paper */
+  --pine-500: #2b9079;
+  --pine-700: #14604f;
+  --pine-800: #124b43;
+  --pine-900: #0a332d;
+  --pine-50: #e8f2ef;
+  --brand-ink: #14211f;
+  --brand-slate: #566462;
+  --brand-line: #e3e9e6;
+  --brand-paper: #f6f8f7;
   /* The admin side menu (Arrivee-Admin reference) */
   --slate-900: #1b2733;
   /* Accents a person can pick under Preferences */
@@ -54,38 +64,39 @@
   --atlas-text: #171717;
   --atlas-wash: #f5f5f5;
   --atlas-red: #e5484d;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.153 0.006 107.1);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.153 0.006 107.1);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.153 0.006 107.1);
-  --primary: oklch(0.228 0.013 107.4);
-  --primary-foreground: oklch(0.988 0.003 106.5);
-  --secondary: oklch(0.966 0.005 106.5);
-  --secondary-foreground: oklch(0.228 0.013 107.4);
-  --muted: oklch(0.966 0.005 106.5);
-  --muted-foreground: oklch(0.58 0.031 107.3);
-  --accent: oklch(0.966 0.005 106.5);
-  --accent-foreground: oklch(0.228 0.013 107.4);
+  /* The neutrals every screen reads: the brand's Ink, Slate, Line and Paper (under shadcn's names) */
+  --background: var(--white);
+  --foreground: var(--brand-ink);
+  --card: var(--white);
+  --card-foreground: var(--brand-ink);
+  --popover: var(--white);
+  --popover-foreground: var(--brand-ink);
+  --primary: var(--pine-800);
+  --primary-foreground: var(--white);
+  --secondary: var(--brand-paper);
+  --secondary-foreground: var(--brand-ink);
+  --muted: var(--brand-paper);
+  --muted-foreground: var(--brand-slate);
+  --accent: var(--brand-paper);
+  --accent-foreground: var(--brand-ink);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.93 0.007 106.5);
-  --input: oklch(0.93 0.007 106.5);
-  --ring: oklch(0.737 0.021 106.9);
-  --chart-1: oklch(0.88 0.011 106.6);
-  --chart-2: oklch(0.58 0.031 107.3);
-  --chart-3: oklch(0.466 0.025 107.3);
-  --chart-4: oklch(0.394 0.023 107.4);
-  --chart-5: oklch(0.286 0.016 107.4);
+  --border: var(--brand-line);
+  --input: var(--brand-line);
+  --ring: var(--pine-700);
+  --chart-1: var(--pine-800);
+  --chart-2: var(--pine-500);
+  --chart-3: var(--pine-700);
+  --chart-4: var(--pine-900);
+  --chart-5: var(--brand-slate);
   --radius: 0.625rem;
-  --sidebar: oklch(0.988 0.003 106.5);
-  --sidebar-foreground: oklch(0.153 0.006 107.1);
-  --sidebar-primary: oklch(0.228 0.013 107.4);
-  --sidebar-primary-foreground: oklch(0.988 0.003 106.5);
-  --sidebar-accent: oklch(0.966 0.005 106.5);
-  --sidebar-accent-foreground: oklch(0.228 0.013 107.4);
-  --sidebar-border: oklch(0.93 0.007 106.5);
-  --sidebar-ring: oklch(0.737 0.021 106.9);
+  --sidebar: var(--brand-paper);
+  --sidebar-foreground: var(--brand-ink);
+  --sidebar-primary: var(--pine-800);
+  --sidebar-primary-foreground: var(--white);
+  --sidebar-accent: var(--brand-paper);
+  --sidebar-accent-foreground: var(--brand-ink);
+  --sidebar-border: var(--brand-line);
+  --sidebar-ring: var(--pine-700);
 }
 
 /* Semantic: light (sign-in screens, and the family preview inside the builder) */
@@ -94,8 +105,9 @@
   /* Neutrals come from the shadcn preset (luma, olive: --background and friends, above) */
   --bg-canvas: var(--background);
   --bg-surface: var(--card);
-  --wash-warm: var(--blush-100);
-  --wash-cool: var(--sky-100);
+  /* The launch package's soft glow behind the sign-in screens: peach and periwinkle */
+  --wash-warm: #f9dcc6;
+  --wash-cool: #c6d4f3;
   --text-primary: var(--foreground);
   --text-muted: var(--muted-foreground);
   --border-subtle: var(--border);
@@ -105,24 +117,24 @@
   --status-success-soft: var(--green-50);
   --status-warn: var(--amber-800);
   --status-warn-soft: var(--amber-50);
-  --action-primary: var(--navy-800);
-  --action-primary-hover: var(--navy-700);
-  --action-primary-pressed: var(--navy-900);
+  --action-primary: var(--pine-800);
+  --action-primary-hover: var(--pine-700);
+  --action-primary-pressed: var(--pine-900);
   --on-action: var(--white);
-  --focus-ring: var(--navy-700);
+  --focus-ring: var(--pine-700);
   --status-error: var(--red-600);
   --status-error-soft: var(--blush-100);
-  --brand: var(--navy-800);
-  --brand-accent: var(--red-700);
+  --brand: var(--pine-800);
+  --brand-accent: var(--pine-500);
   --on-brand: var(--white);
-  --accent: var(--navy-700);
-  --accent-soft: var(--sky-100);
+  --accent: var(--pine-800);
+  --accent-soft: var(--pine-50);
   --on-accent: var(--white);
-  --shadow-color: color-mix(in oklab, var(--navy-800) 45%, transparent);
-  --bg-board: var(--ink-50);
-  --dot: var(--ink-200);
+  --shadow-color: color-mix(in oklab, var(--pine-900) 35%, transparent);
+  --bg-board: var(--brand-paper);
+  --dot: var(--brand-line);
   /* The admin side menu: a dark rail, white text, the page you're on as a white pill */
-  --side-bg: var(--slate-900);
+  --side-bg: var(--pine-900);
   --side-fg: var(--white);
   --side-fg-muted: color-mix(in oklab, var(--white) 65%, transparent);
   --side-hover: color-mix(in oklab, var(--white) 10%, transparent);
@@ -130,7 +142,7 @@
   --side-scroll: color-mix(in oklab, var(--white) 24%, transparent);
   --side-foot: color-mix(in oklab, var(--black) 20%, transparent);
   --side-on-bg: var(--white);
-  --side-on-fg: var(--slate-900);
+  --side-on-fg: var(--pine-900);
   color-scheme: light;
 }
 
@@ -178,11 +190,11 @@
   --action-primary-hover: var(--white);
   --action-primary-pressed: var(--mist-400);
   --on-action: var(--night-950);
-  --focus-ring: var(--teal-500);
+  --focus-ring: var(--pine-500);
   --status-error: var(--coral-500);
   --status-error-soft: color-mix(in oklab, var(--coral-500) 16%, transparent);
-  --accent: var(--teal-500);
-  --accent-soft: color-mix(in oklab, var(--teal-500) 14%, transparent);
+  --accent: color-mix(in oklab, var(--pine-500) 75%, var(--white));
+  --accent-soft: color-mix(in oklab, var(--pine-500) 18%, transparent);
   --on-accent: var(--night-950);
   --shadow-color: color-mix(in oklab, var(--black) 70%, transparent);
   --bg-board: var(--night-950);
@@ -191,7 +203,7 @@
 }
 
 @theme inline {
-  /* Geist, from the shadcn preset (next/font sets --font-sans on <html>) */
+  /* Arrivee Sans (next/font/local sets --font-sans on <html>) */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -372,12 +384,12 @@
 }
 /* The default look, for its swatch: what :root has with no accent picked */
 [data-accent="arrivee"] {
-  --accent-base: var(--navy-700);
-  --accent-soft: var(--sky-100);
-  --action-primary: var(--navy-800);
-  --action-primary-hover: var(--navy-700);
-  --action-primary-pressed: var(--navy-900);
-  --side-bg: var(--slate-900);
+  --accent-base: var(--pine-800);
+  --accent-soft: var(--pine-50);
+  --action-primary: var(--pine-800);
+  --action-primary-hover: var(--pine-700);
+  --action-primary-pressed: var(--pine-900);
+  --side-bg: var(--pine-900);
 }
 /* In the dark the accent lifts so it still reads on the dark surfaces; buttons stay light */
 .theme-dark[data-accent],
@@ -392,37 +404,37 @@
 
 .dark,
 .theme-dark {
-  --background: oklch(0.153 0.006 107.1);
-  --foreground: oklch(0.988 0.003 106.5);
-  --card: oklch(0.228 0.013 107.4);
-  --card-foreground: oklch(0.988 0.003 106.5);
-  --popover: oklch(0.228 0.013 107.4);
-  --popover-foreground: oklch(0.988 0.003 106.5);
-  --primary: oklch(0.93 0.007 106.5);
-  --primary-foreground: oklch(0.228 0.013 107.4);
-  --secondary: oklch(0.286 0.016 107.4);
-  --secondary-foreground: oklch(0.988 0.003 106.5);
-  --muted: oklch(0.286 0.016 107.4);
-  --muted-foreground: oklch(0.737 0.021 106.9);
-  --accent: oklch(0.286 0.016 107.4);
-  --accent-foreground: oklch(0.988 0.003 106.5);
+  /* Arrivee at night: deep pine greys, the same hues as the day */
+  --background: #0c1513;
+  --foreground: #eef3f1;
+  --card: #13201d;
+  --card-foreground: #eef3f1;
+  --popover: #13201d;
+  --popover-foreground: #eef3f1;
+  --primary: #e3e9e6;
+  --primary-foreground: #13201d;
+  --secondary: #1b2b27;
+  --secondary-foreground: #eef3f1;
+  --muted: #1b2b27;
+  --muted-foreground: #a3b2ae;
+  /* No --accent here: it is Arrivee's own accent (set in .theme-dark above); shadcn's hover surface reads --muted */
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.58 0.031 107.3);
-  --chart-1: oklch(0.88 0.011 106.6);
-  --chart-2: oklch(0.58 0.031 107.3);
-  --chart-3: oklch(0.466 0.025 107.3);
-  --chart-4: oklch(0.394 0.023 107.4);
-  --chart-5: oklch(0.286 0.016 107.4);
-  --sidebar: oklch(0.228 0.013 107.4);
-  --sidebar-foreground: oklch(0.988 0.003 106.5);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.988 0.003 106.5);
-  --sidebar-accent: oklch(0.286 0.016 107.4);
-  --sidebar-accent-foreground: oklch(0.988 0.003 106.5);
+  --ring: var(--pine-500);
+  --chart-1: var(--pine-500);
+  --chart-2: #7cc2b0;
+  --chart-3: #4fa992;
+  --chart-4: #a3b2ae;
+  --chart-5: #1b2b27;
+  --sidebar: #13201d;
+  --sidebar-foreground: #eef3f1;
+  --sidebar-primary: var(--pine-500);
+  --sidebar-primary-foreground: #eef3f1;
+  --sidebar-accent: #1b2b27;
+  --sidebar-accent-foreground: #eef3f1;
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.58 0.031 107.3);
+  --sidebar-ring: var(--pine-500);
 }
 
 @layer base {

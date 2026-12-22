@@ -3,12 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { Canvas } from "@/components/setup/canvas";
-import { rememberSavedEmails } from "@/components/setup/emails";
+import { loadEmails } from "@/components/setup/emails";
 import { Inspector } from "@/components/setup/inspector";
 import { LoadProblem } from "@/components/setup/shell";
 import { Drawer } from "@/components/setup/sheet-form";
 import { Bone, btnSolid, useMounted } from "@/components/setup/ui";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import type { ApiError } from "@/lib/http";
 import { pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { loadJourney } from "@/services/journey.service";
@@ -25,7 +26,7 @@ const LOADS: Partial<Record<SectionSlug, (() => Promise<unknown>)[]>> = {
   fees: [loadYears, loadGrades],
   branding: [],
   // Emails live on the journey's steps, and their preview names a counsellor, a year and a grade
-  emails: [loadYears, loadGrades, loadTeam, () => loadJourney().then(rememberSavedEmails)],
+  emails: [loadYears, loadGrades, loadTeam, () => loadJourney().then(loadEmails)],
 };
 
 /**
@@ -113,13 +114,16 @@ export function SectionPage({ slug }: { slug: SectionSlug }) {
       </div>
     );
 
+  // Emails: the page shows the picked email's preview, so the drawer sits beside it (and the page makes room for it)
+  const beside = slug === "emails" && !listOnly;
+
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div className={cn("relative flex min-h-0 flex-1 transition-[padding] duration-200", beside && "lg:pr-120")}>
       <PageBody>
         <Canvas />
       </PageBody>
       {/* Anything picked on the page opens in the drawer; closing it goes back to the list */}
-      <Drawer open={!listOnly} onClose={() => useSetup.getState().select(section.sel)}>
+      <Drawer open={!listOnly} beside={beside} onClose={() => useSetup.getState().select(section.sel)}>
         <Inspector />
       </Drawer>
     </div>

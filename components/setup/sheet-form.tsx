@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 
 /**
  * The inside of every add and edit drawer, like Keyed's Admissions v2 sheet: a big title with a muted line under
@@ -36,7 +37,8 @@ export function SheetForm({
 
       <SheetFooter className="mt-0 flex-row flex-wrap items-center gap-2 border-t px-6 py-4">
         {danger}
-        <p role={error ? "alert" : "status"} className={error ? "min-w-0 flex-1 text-small text-destructive" : "min-w-0 flex-1 text-small text-muted-foreground"}>
+        {/* With actions on the left too, the message takes its own line above the buttons */}
+        <p role={error ? "alert" : "status"} className={cn("min-w-0 flex-1 text-small empty:hidden", error ? "text-destructive" : "text-muted-foreground", danger && "order-first basis-full")}>
           {error ?? (!canSave ? why : "")}
         </p>
         <SheetClose render={<Button type="button" variant="outline" />}>Cancel</SheetClose>
@@ -49,11 +51,14 @@ export function SheetForm({
   );
 }
 
-/** The drawer itself: a shadcn Sheet from the right, 480px wide like Keyed's sheet, full width on a phone */
-export function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+/**
+ * The drawer itself: a shadcn Sheet from the right, 480px wide like Keyed's sheet, full width on a phone.
+ * `beside`: no backdrop, and clicking the page doesn't close it, so what the page shows (a live preview) stays in view.
+ */
+export function Drawer({ open, onClose, beside, children }: { open: boolean; onClose: () => void; beside?: boolean; children: React.ReactNode }) {
   return (
-    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="w-full gap-0 p-0 data-[side=right]:sm:max-w-120">{children}</SheetContent>
+    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }} modal={!beside} disablePointerDismissal={beside}>
+      <SheetContent side="right" overlay={!beside} className="w-full gap-0 p-0 data-[side=right]:sm:max-w-120">{children}</SheetContent>
     </Sheet>
   );
 }

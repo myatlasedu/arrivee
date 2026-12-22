@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { PREPAINT } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-// The shadcn preset's typeface, for every screen
-const geist = Geist({ variable: "--font-sans", subsets: ["latin"] });
+// Arrivee Sans, the brand typeface (launch package), for every screen
+const arriveeSans = localFont({ src: "./fonts/arrivee-sans.woff2", variable: "--font-sans", weight: "300 900", display: "swap" });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -20,14 +21,17 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: { default: "Arrivee", template: "%s · Arrivee" },
-  description: "Arrivee for mentors and school teams",
+  description: "Admissions, visitors and fees in one app",
 };
+
+/** The browser's own bars in Pine */
+export const viewport: Viewport = { themeColor: "#124B43" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn("h-full font-sans antialiased", geist.variable, geistMono.variable, inter.variable)}
+      className={cn("h-full font-sans antialiased", arriveeSans.variable, geistMono.variable, inter.variable)}
       // The prepaint script adds the saved dark mode and accent before React hydrates
       suppressHydrationWarning
     >

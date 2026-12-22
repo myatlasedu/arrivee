@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function LoginPage() {
   return (
     <>
-      <BrandMark className="size-16 sm:size-20" />
+      <BrandMark className="h-16 w-auto sm:h-20" />
       <h1 className="mt-4 text-center text-h1 font-bold text-balance sm:mt-6 tracking-tight text-fg md:text-display">
         Sign in to Arrivee
       </h1>

@@ -581,6 +581,8 @@ export function linkGaps(st: Step, campuses: Campus[], plans?: FeePlan[]): Gap[]
 }
 
 export type Data = {
+  /** The emails sent when an enquiry is captured, before any child is added (Emails page) */
+  leadEmails?: EmailTemplate[];
   /** The template the journey started from (lib/journey-templates.ts). Missing: the standard journey */
   template?: string;
   /** How every family email looks. Missing (older set-ups): DEFAULT_BRAND */
@@ -593,7 +595,7 @@ export type Data = {
   stages: Stage[];
   steps: Step[];
 };
-const DATA_KEYS = ["template", "brand", "school", "me", "name", "campuses", "team", "stages", "steps"] as const;
+const DATA_KEYS = ["template", "brand", "leadEmails", "school", "me", "name", "campuses", "team", "stages", "steps"] as const;
 const pick = (s: Data): Data => Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]])) as Data;
 
 export type Selection =

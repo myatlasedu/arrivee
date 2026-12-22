@@ -21,7 +21,7 @@ export const fieldGroup =
 export function Heading({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <>
-      <BrandMark className="size-16 sm:size-20" />
+      <BrandMark className="h-16 w-auto sm:h-20" />
       <h1 className="mt-4 text-center text-h1 font-bold tracking-tight text-balance text-fg sm:mt-6 md:text-display">
         {title}
       </h1>
