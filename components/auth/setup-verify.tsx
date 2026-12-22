@@ -9,7 +9,7 @@ import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { SchoolSetup } from "@/components/auth/school-setup";
-import { fieldInput, Heading, primary, textButton } from "@/components/auth/ui";
+import { Back, fieldInput, Heading, primary, textButton } from "@/components/auth/ui";
 import { zodRule } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import { loginSchema } from "@/schemas/auth.schema";
@@ -50,11 +50,12 @@ function ContactStep({ onSent }: { onSent: (contact: string) => void }) {
 
   return (
     <>
-      <Heading title="Set up your Arrivee account">
+      <Back href="/login" />
+      <Heading title="Set up your school">
         Enter your work email. We&apos;ll send a code to confirm it&apos;s you.
       </Heading>
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 flex w-full max-w-100 flex-col">
+      <form onSubmit={onSubmit} noValidate className="mt-7 flex w-full flex-col">
         <div className="overflow-hidden rounded-container border border-line bg-surface">
           <label htmlFor="contact" className="sr-only">Work email</label>
           <input
@@ -158,7 +159,7 @@ function CodeStep({
           verify();
         }}
         noValidate
-        className="mt-8 flex w-full max-w-100 flex-col"
+        className="mt-7 flex w-full flex-col"
       >
         <label htmlFor="code" className="sr-only">{CODE_LENGTH}-digit code</label>
         <OTPInput

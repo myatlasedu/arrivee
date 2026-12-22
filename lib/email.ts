@@ -19,7 +19,7 @@ export type Brand = {
 };
 
 export const DEFAULT_BRAND: Brand = {
-  portal: "Admissions", accent: "#124B43", button: "#124B43", fromName: "Admissions Team", replyTo: "", phone: "", website: "", tagline: "",
+  portal: "Admissions", accent: "#0E2346", button: "#0E2346", fromName: "Admissions Team", replyTo: "", phone: "", website: "", tagline: "",
 };
 
 export type Trigger = "start" | "done" | "reminder" | "staff";

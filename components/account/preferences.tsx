@@ -3,11 +3,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ComputerIcon, Home01Icon, Moon02Icon, Notification01Icon, Refresh01Icon, Route01Icon, Sun03Icon, Tick02Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, Moon02Icon, Refresh01Icon, Route01Icon, Sun03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { AccountPage, PageTitle, panel } from "@/components/account/ui";
 import { Bone, btn, btnSolid } from "@/components/setup/ui";
-import { ACCENTS, applyPrefs, DEFAULT_PREFS, prefersDark, rememberPrefs, THEMES, type Prefs } from "@/lib/preferences";
+import { ACCENTS, applyPrefs, DEFAULT_PREFS, DESK_ACCENT, prefersDark, rememberPrefs, THEMES, type Prefs } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import * as N from "@/components/setup/nav-icons";
 import { getPrefs, PREFS_QUERY_KEY, savePrefs } from "@/services/account.service";
 import { useMe } from "@/services/auth.service";
 
@@ -106,16 +107,16 @@ export function PreferencesScreen() {
 
             <fieldset>
               <legend className="text-body font-semibold text-fg">Accent colour</legend>
-              <p className="mt-1 text-small text-fg-muted">Colours the menu, buttons and what&apos;s selected.</p>
-              <div role="radiogroup" aria-label="Accent colour" className="mt-4 grid grid-cols-4 gap-3">
+              <p className="mt-1 text-small text-fg-muted">Colours the buttons and what&apos;s selected. Arrivee is your dashboard&apos;s own colour.</p>
+              <div role="radiogroup" aria-label="Accent colour" className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-7 lg:grid-cols-4">
                 {ACCENTS.map((a) => {
                   const on = current.accent === a.id;
                   return (
                     <button key={a.id || "default"} type="button" role="radio" aria-checked={on} onClick={() => pick({ accent: a.id })}
                       className="group flex min-h-11 flex-col items-center gap-2 rounded-container p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                       {/* data-accent: the swatch shows that accent's own colours from globals.css */}
-                      <span data-accent={a.id || "arrivee"}
-                        className={cn("grid size-11 place-items-center rounded-pill bg-side text-side-fg ring-offset-2 ring-offset-surface transition-shadow duration-150", on ? "ring-2 ring-accent" : "group-hover:ring-2 group-hover:ring-line")}>
+                      <span data-accent={a.id || DESK_ACCENT[me?.desk ?? "admin"]}
+                        className={cn("grid size-11 place-items-center rounded-pill bg-(--accent-strong) text-on-brand ring-offset-2 ring-offset-surface transition-shadow duration-150", on ? "ring-2 ring-accent" : "group-hover:ring-2 group-hover:ring-line")}>
                         {on && <HugeiconsIcon icon={Tick02Icon} className="size-5" aria-hidden />}
                       </span>
                       <span className={cn("text-caption", on ? "font-semibold text-fg" : "text-fg-muted")}>{a.label}</span>
@@ -148,16 +149,16 @@ function Preview({ name, role }: { name: string; role: string }) {
     <figure className={cn(panel, "overflow-hidden lg:col-span-7")} aria-label="Preview">
       <figcaption className="border-b border-line px-5 py-3 text-small font-semibold text-fg-muted">Preview</figcaption>
       <div className="flex min-h-96 bg-canvas" aria-hidden>
-        <div className="flex w-44 shrink-0 flex-col gap-1 bg-side p-3 text-side-fg max-sm:hidden">
+        <div className="bg-side-blend flex w-44 shrink-0 flex-col gap-1 p-3 text-side-fg max-sm:hidden">
           <span className="mb-2 flex items-center gap-2 rounded-pill bg-side-hover px-2 py-1.5">
             <span className="grid size-6 place-items-center rounded-pill bg-side-on text-caption font-bold text-side-on-fg">{name[0]?.toUpperCase()}</span>
             <span className="min-w-0 truncate text-caption font-semibold">{name}</span>
           </span>
-          {[[Home01Icon, "Journey builder", true], [UserMultipleIcon, "Counsellors", false], [Notification01Icon, "Reception", false]].map(([Icon, label, on]) => {
-            const I = Icon as typeof Home01Icon;
+          {[[N.RouteIcon, "Journey builder", true], [N.GaugeIcon, "Counsellors", false], [N.BellIcon, "Reception", false]].map(([Icon, label, on]) => {
+            const I = Icon as typeof N.HomeIcon;
             return (
               <span key={label as string} className={cn("flex items-center gap-2 rounded-pill px-2 py-1.5 text-caption", on ? "bg-side-on font-semibold text-side-on-fg" : "text-side-fg")}>
-                <HugeiconsIcon icon={I} className="size-3.5" /> {label as string}
+                <HugeiconsIcon icon={I} strokeWidth={2} className="size-3.5" /> {label as string}
               </span>
             );
           })}

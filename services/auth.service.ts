@@ -7,7 +7,7 @@ import type { Campus } from "@/schemas/school.schema";
 export type VerifyResult = { status: "verified"; setup_token: string } | { status: "ready"; next: string };
 /** Whoever is signed in, whatever their role. desk: the area they work; name is "" for a school admin with no staff record */
 export type Me = {
-  user: { id: number; name: string; email: string; role: string; desk: "admin" | "counsellor" | "guard" | "reception" | null; photo_url: string | null };
+  user: { id: number; name: string; email: string; role: string; desk: "admin" | "counsellor" | "guard" | "reception" | "finance" | null; photo_url: string | null };
   school: { id: number; name: string } | null;
   campus: { id: number; name: string } | null;
 };

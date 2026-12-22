@@ -36,11 +36,13 @@ const PHOTO_WHY: Record<Role, string> = {
   counsellor: "Families see it next to their name.",
   guard: "So visitors and staff can tell it's them at the gate.",
   reception: "So families and visitors know who to ask at the front desk.",
+  finance: "So the team knows who checked a family's fee.",
 };
 const EMPTY: Record<Role, string> = {
   counsellor: "Add at least one, so every family that applies has someone to talk to.",
   guard: "Add a guard for each gate, so visitors can be checked in.",
   reception: "Add someone if your school has a front desk. You can skip this.",
+  finance: "Add the people who check fee receipts. Until then, the admin does it.",
 };
 
 export function StaffPage({ role }: { role: Role }) {

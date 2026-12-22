@@ -17,7 +17,7 @@ import { campusHref, useAdmissionsAnalytics, useCampus } from "@/services/admiss
 type Row = Bar & { share?: string; href?: string };
 
 /** Label, a bar scaled to the largest, the count and its share; a bar with a link opens the children behind it */
-function BarsCard({ title, unit, rows }: { title: string; unit?: string; rows: Row[] }) {
+export function BarsCard({ title, unit, rows }: { title: string; unit?: string; rows: Row[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   const total = rows.reduce((n, r) => n + r.value, 0);
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { GATE_PATH, JOURNEY_PATH, ADMISSION_PATH, RECEPTION_PATH } from "@/lib/setup-sections";
+import { FINANCE_PATH, GATE_PATH, JOURNEY_PATH, ADMISSION_PATH, RECEPTION_PATH } from "@/lib/setup-sections";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,9 +29,9 @@ export function LoginForm() {
   const onSubmit = handleSubmit(async (values) => {
     try {
       await signIn(values.email.trim().toLowerCase(), values.password);
-      // Counsellors work the admissions pages, guards the gate, reception its desk; the admin starts at the journey builder
+      // Counsellors work the admissions pages, guards the gate, reception its desk, finance its fees; the admin starts at the journey builder
       const me = await getMe().catch(() => null);
-      const home = { admin: JOURNEY_PATH, counsellor: ADMISSION_PATH, guard: GATE_PATH, reception: RECEPTION_PATH }[me?.user.desk ?? "admin"];
+      const home = { admin: JOURNEY_PATH, counsellor: ADMISSION_PATH, guard: GATE_PATH, reception: RECEPTION_PATH, finance: FINANCE_PATH }[me?.user.desk ?? "admin"];
       router.push(home);
     } catch (e) {
       setServerError((e as Error).message);
@@ -45,8 +45,8 @@ export function LoginForm() {
       : (errors.email?.message ?? errors.password?.message ?? serverError);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-8 flex w-full max-w-100 flex-col">
-      <div className="overflow-hidden rounded-container border border-line bg-surface">
+    <form onSubmit={onSubmit} noValidate className="mt-7 flex w-full flex-col">
+      <div className="overflow-hidden rounded-[1.25rem] border-[1.5px] border-line bg-surface focus-within:border-focus">
         <label htmlFor="email" className="sr-only">Email address</label>
         <input
           id="email"
@@ -60,7 +60,7 @@ export function LoginForm() {
           className={input}
           {...field("email")}
         />
-        <div className="relative border-t border-line">
+        <div className="relative border-t-[1.5px] border-line">
           <label htmlFor="password" className="sr-only">Password</label>
           <input
             id="password"
@@ -92,7 +92,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-4 inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-action text-body font-semibold text-on-action shadow-raised transition-colors duration-150 hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-action-pressed disabled:cursor-wait"
+        className="mt-2 inline-flex h-14 items-center justify-center gap-2 rounded-pill bg-action text-body font-semibold text-on-action shadow-raised transition-colors duration-150 hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-action-pressed disabled:cursor-wait"
       >
         {isSubmitting && <HugeiconsIcon icon={Loading03Icon} className="size-5 animate-spin" aria-hidden />}
         {isSubmitting ? "Signing in…" : "Sign in"}
@@ -111,7 +111,7 @@ export function LoginForm() {
           href="/arrivee-setup"
           className="inline-flex h-11 items-center rounded-pill px-2 font-semibold text-fg transition-colors duration-150 hover:text-action-hover focus-visible:outline-2 focus-visible:outline-focus active:text-action-pressed"
         >
-          Set up your Arrivee account
+          Set up your school
         </Link>
       </p>
     </form>

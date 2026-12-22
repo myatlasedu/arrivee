@@ -1,16 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { Alert02Icon, Analytics01Icon, ArrowLeftDoubleIcon, ArrowRight01Icon, Moon02Icon, PackageIcon, School01Icon, UserCheck01Icon, Location01Icon, Building03Icon, CheckmarkCircle02Icon, DashboardSquare01Icon, Files01Icon, QrCodeIcon, UserAdd01Icon, Note01Icon, UserGroupIcon, Calendar01Icon, Calendar03Icon, Cancel01Icon, Door01Icon, Invoice01Icon, Mail01Icon, Menu01Icon, MortarboardIcon, Notification01Icon, PaintBoardIcon, Route01Icon, Search01Icon, UserMultipleIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Building03Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { initialsOf } from "@/components/account/ui";
+import * as N from "@/components/setup/nav-icons";
+import { useFinanceSummary } from "@/services/finance.service";
 import { BrandMark, Logo } from "@/components/auth/brand-mark";
 import { btnSolid, useMounted } from "@/components/setup/ui";
-import { applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
-import { ACCOUNT_PATHS, ADMISSION_PATH, GATE_ACCOUNT_PATHS, GATE_PATH, RECEPTION_ACCOUNT_PATHS, RECEPTION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
+import { applyDesk, applyPrefs, clearPrefs, rememberedPrefs, rememberPrefs } from "@/lib/preferences";
+import { ACCOUNT_PATHS, ADMISSION_PATH, FINANCE_ACCOUNT_PATHS, FINANCE_PAGES, FINANCE_PATH, GATE_ACCOUNT_PATHS, GATE_PATH, RECEPTION_ACCOUNT_PATHS, RECEPTION_PATH, isAdmissionsPage, JOURNEY_PATH, pathOf, sectionPath, SECTIONS, type SectionSlug } from "@/lib/setup-sections";
 import { cn } from "@/lib/utils";
 import type { NavCounts } from "@/api/admissions.api";
 import { http } from "@/lib/http";
@@ -22,29 +24,31 @@ import { useCampusNames } from "@/services/campus.service";
 import { signOut, useMe } from "@/services/auth.service";
 import { useSetup } from "@/store/setup.store";
 
+// The reference's icons (components/setup/nav-icons.ts), nearest in meaning where it has none of its own
 const ICONS: Record<SectionSlug, IconSvgElement> = {
-  campuses: Building03Icon,
-  "academic-years": Calendar01Icon,
-  grades: MortarboardIcon,
-  counsellors: UserMultipleIcon,
-  "gate-guards": Door01Icon,
-  reception: Notification01Icon,
-  "visit-slots": Calendar03Icon,
-  payments: Wallet01Icon,
-  fees: Invoice01Icon,
-  branding: PaintBoardIcon,
-  emails: Mail01Icon,
+  campuses: N.BankIcon,
+  "academic-years": N.ClockIcon,
+  grades: N.GridIcon,
+  counsellors: N.GaugeIcon,
+  "gate-guards": N.DoorIcon,
+  reception: N.BellIcon,
+  "finance-team": N.CoinIcon,
+  "visit-slots": N.CalIcon,
+  payments: N.CardIcon,
+  fees: N.DocIcon,
+  branding: N.SparkIcon,
+  emails: N.MsgIcon,
 };
 
 /** The figure at each set-up page's right; the pages with no list to count show none */
 const COUNTS: Partial<Record<SectionSlug, NavCount>> = {
   campuses: "campuses", "academic-years": "academic_years", grades: "grades", counsellors: "counsellor", "gate-guards": "guard",
-  reception: "reception", "visit-slots": "visit_slots", fees: "fees",
+  reception: "reception", "finance-team": "finance", "visit-slots": "visit_slots", fees: "fees",
 };
 
 /** The menu, as Keyed-frontend's admission menu: groups of pages, each a white pill when it's the one you're on */
 /** `count`: the live figure an item shows at its right, only where a number means something (most items show none) */
-type NavCount = keyof NavCounts | "pending" | "on_site";
+type NavCount = keyof NavCounts | "pending" | "on_site" | "to_check";
 /** adminOnly: the school's set-up, which counsellors don't change, so their menu leaves it out */
 type NavGroup = { group: string; adminOnly?: boolean; counsellorOnly?: boolean; items: { href: string; label: string; icon: IconSvgElement; step?: number; count?: NavCount }[] };
 
@@ -52,26 +56,26 @@ const NAV: NavGroup[] = [
   {
     group: "Overview",
     items: [
-      { href: ADMISSION_PATH, label: "Home", icon: DashboardSquare01Icon },
-      { href: `${ADMISSION_PATH}/daily-report`, label: "Daily report", icon: Note01Icon },
-      { href: `${ADMISSION_PATH}/leads/report`, label: "Lead report", icon: Analytics01Icon },
+      { href: ADMISSION_PATH, label: "Home", icon: N.HomeIcon },
+      { href: `${ADMISSION_PATH}/daily-report`, label: "Daily report", icon: N.ListIcon },
+      { href: `${ADMISSION_PATH}/leads/report`, label: "Lead report", icon: N.GaugeIcon },
     ],
   },
   {
     // As Keyed's Admissions v2: the pages a family moves through, numbered in order
     group: "The journey, in order",
     items: [
-      { href: `${ADMISSION_PATH}/leads`, label: "Leads", icon: UserGroupIcon, step: 1, count: "leads" },
-      { href: `${ADMISSION_PATH}/applications`, label: "Applications", icon: Files01Icon, step: 2, count: "applications" },
-      { href: `${ADMISSION_PATH}/visits`, label: "Visit day", icon: Calendar03Icon, step: 3, count: "visits" },
-      { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: CheckmarkCircle02Icon, step: 4, count: "joining" },
+      { href: `${ADMISSION_PATH}/leads`, label: "Leads", icon: N.UsersIcon, step: 1, count: "leads" },
+      { href: `${ADMISSION_PATH}/applications`, label: "Applications", icon: N.DocIcon, step: 2, count: "applications" },
+      { href: `${ADMISSION_PATH}/visits`, label: "Visit day", icon: N.CalIcon, step: 3, count: "visits" },
+      { href: `${ADMISSION_PATH}/joining`, label: "Joining", icon: N.CheckIcon, step: 4, count: "joining" },
     ],
   },
-  { group: "People", items: [{ href: `${ADMISSION_PATH}/families`, label: "Families", icon: UserMultipleIcon }] },
-  { group: "Insight", items: [{ href: `${ADMISSION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon }, { href: `${ADMISSION_PATH}/emails`, label: "Emails to families", icon: Mail01Icon }] },
+  { group: "People", items: [{ href: `${ADMISSION_PATH}/families`, label: "Families", icon: N.UsersIcon }] },
+  { group: "Insight", items: [{ href: `${ADMISSION_PATH}/analytics`, label: "Analytics", icon: N.ChartIcon }, { href: `${ADMISSION_PATH}/emails`, label: "Emails to families", icon: N.MsgIcon }] },
   // The admin keeps slots under Your school
-  { group: "Set-up", counsellorOnly: true, items: [{ href: `${ADMISSION_PATH}/slots`, label: "Calendar and slots", icon: Calendar03Icon, count: "visit_slots" }] },
-  { group: "Journey", adminOnly: true, items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: Route01Icon, count: "steps" }] },
+  { group: "Set-up", counsellorOnly: true, items: [{ href: `${ADMISSION_PATH}/slots`, label: "Calendar and slots", icon: N.CalIcon, count: "visit_slots" }] },
+  { group: "Journey", adminOnly: true, items: [{ href: JOURNEY_PATH, label: "Journey builder", icon: N.RouteIcon, count: "steps" }] },
   { group: "Your school", adminOnly: true, items: SECTIONS.map((s) => ({ href: sectionPath(s.slug), label: s.title, icon: ICONS[s.slug], count: COUNTS[s.slug] })) },
 ];
 
@@ -80,50 +84,67 @@ const GATE_NAV: NavGroup[] = [
   {
     group: "Gate",
     items: [
-      { href: GATE_PATH, label: "Today", icon: DashboardSquare01Icon },
-      { href: `${GATE_PATH}/scan`, label: "Scan a pass", icon: QrCodeIcon },
-      { href: `${GATE_PATH}/add`, label: "Add a visitor", icon: UserAdd01Icon },
-      { href: `${GATE_PATH}/visitors`, label: "Visitors", icon: UserGroupIcon },
+      { href: GATE_PATH, label: "Today", icon: N.HomeIcon },
+      { href: `${GATE_PATH}/scan`, label: "Scan a pass", icon: N.QrIcon },
+      { href: `${GATE_PATH}/add`, label: "Add a visitor", icon: N.PlusIcon },
+      { href: `${GATE_PATH}/visitors`, label: "Visitors", icon: N.UsersIcon },
     ],
   },
 ];
+
+/** Finance's menu, after Keyed-frontend finance/admissions: what came in, the fees to check, then the fee set-up */
+const FINANCE_NAV: NavGroup[] = [
+  { group: "Overview", items: [{ href: FINANCE_PATH, label: "Home", icon: N.HomeIcon }] },
+  { group: "Fees", items: [{ href: FINANCE_PAGES.payments, label: "Payments", icon: N.CheckIcon, count: "to_check" }] },
+  {
+    group: "Set-up",
+    items: [
+      { href: FINANCE_PAGES.fees, label: "Fee plans", icon: N.DocIcon },
+      { href: FINANCE_PAGES.accounts, label: "Payment accounts", icon: N.CardIcon },
+    ],
+  },
+];
+
+/** The set-up pages finance works, at their finance addresses */
+const FINANCE_SETUP: Record<string, string> = { [sectionPath("fees")]: FINANCE_PAGES.fees, [sectionPath("payments")]: FINANCE_PAGES.accounts };
 
 /** The reception desk's menu: the day, the people on and coming to campus, then the desk's own lists */
 const RECEPTION_NAV: NavGroup[] = [
   {
     group: "Today",
     items: [
-      { href: RECEPTION_PATH, label: "Today", icon: DashboardSquare01Icon },
-      { href: `${RECEPTION_PATH}/approvals`, label: "Approvals", icon: UserCheck01Icon, count: "pending" },
-      { href: `${RECEPTION_PATH}/on-campus`, label: "On campus now", icon: Location01Icon, count: "on_site" },
-      { href: `${RECEPTION_PATH}/close-day`, label: "Close the day", icon: Moon02Icon },
+      { href: RECEPTION_PATH, label: "Today", icon: N.HomeIcon },
+      { href: `${RECEPTION_PATH}/approvals`, label: "Approvals", icon: N.CheckIcon, count: "pending" },
+      { href: `${RECEPTION_PATH}/on-campus`, label: "On campus now", icon: N.UsersIcon, count: "on_site" },
+      { href: `${RECEPTION_PATH}/close-day`, label: "Close the day", icon: N.ClockIcon },
     ],
   },
   {
     group: "Visitors",
     items: [
-      { href: `${RECEPTION_PATH}/add`, label: "Add a visitor", icon: UserAdd01Icon },
-      { href: `${RECEPTION_PATH}/enquiry`, label: "Admission enquiry", icon: School01Icon },
-      { href: `${RECEPTION_PATH}/scan`, label: "Scan a pass", icon: QrCodeIcon },
-      { href: `${RECEPTION_PATH}/visitors`, label: "Visitor log", icon: UserGroupIcon },
+      { href: `${RECEPTION_PATH}/add`, label: "Add a visitor", icon: N.PlusIcon },
+      { href: `${RECEPTION_PATH}/enquiry`, label: "Admission enquiry", icon: N.DocIcon },
+      { href: `${RECEPTION_PATH}/scan`, label: "Scan a pass", icon: N.QrIcon },
+      { href: `${RECEPTION_PATH}/visitors`, label: "Visitor log", icon: N.ListIcon },
     ],
   },
   {
     group: "The desk",
     items: [
-      { href: `${RECEPTION_PATH}/deliveries`, label: "Deliveries", icon: PackageIcon },
-      { href: `${RECEPTION_PATH}/watchlist`, label: "Watch list", icon: Alert02Icon },
-      { href: `${RECEPTION_PATH}/analytics`, label: "Analytics", icon: Analytics01Icon },
+      { href: `${RECEPTION_PATH}/deliveries`, label: "Deliveries", icon: N.BoxIcon },
+      { href: `${RECEPTION_PATH}/watchlist`, label: "Watch list", icon: N.ShieldIcon },
+      { href: `${RECEPTION_PATH}/analytics`, label: "Analytics", icon: N.ChartIcon },
     ],
   },
 ];
 
 /** Each area of the app: its menu, its home, and where the signed-in person's card opens */
-export type Area = "admission" | "gate" | "reception";
+export type Area = "admission" | "gate" | "reception" | "finance";
 const AREAS: Record<Area, { nav: NavGroup[]; home: string; account: string; label: string }> = {
   admission: { nav: NAV, home: JOURNEY_PATH, account: ACCOUNT_PATHS.settings, label: "School admin" },
   gate: { nav: GATE_NAV, home: GATE_PATH, account: GATE_ACCOUNT_PATHS.settings, label: "Gate" },
   reception: { nav: RECEPTION_NAV, home: RECEPTION_PATH, account: RECEPTION_ACCOUNT_PATHS.settings, label: "Reception" },
+  finance: { nav: FINANCE_NAV, home: FINANCE_PATH, account: FINANCE_ACCOUNT_PATHS.settings, label: "Finance" },
 };
 
 /** Folded to the icon rail or not; kept for next time on this device */
@@ -142,21 +163,21 @@ function useFolded() {
 const pill = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-side-on";
 
 function NavItem({ href, icon: Icon, label, step, on, count, folded, onGo }: { href: string; icon: IconSvgElement; label: string; step?: number; on: boolean; count?: number; folded: boolean; onGo: () => void }) {
-  const badge = on ? "bg-accent-soft text-side-on-fg" : "bg-side-line text-side-fg";
+  const badge = on ? "bg-accent-soft text-side-on-fg" : "bg-side-fg/20 text-side-fg";
   return (
     <Link href={href} onClick={onGo} aria-current={on ? "page" : undefined} title={folded ? label : undefined} aria-label={folded ? label : undefined}
       className={cn(
-        "relative flex h-11 shrink-0 items-center gap-3 rounded-pill text-small whitespace-nowrap transition-colors duration-150", pill,
+        "relative flex h-10 shrink-0 items-center gap-3 rounded-pill text-small font-semibold whitespace-nowrap transition-[background-color,scale] duration-150 active:scale-[.97] motion-reduce:active:scale-100", pill,
         folded ? "justify-center px-0" : "px-3",
-        on ? "bg-side-on font-semibold text-side-on-fg" : "text-side-fg hover:bg-side-hover active:bg-side-line",
+        on ? "bg-side-on text-side-on-fg" : "text-side-fg hover:bg-side-hover",
       )}>
       {step ? (
         // A journey page: its number in the order families move through them
-        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums", on ? "bg-side-on-fg text-side-on" : "border border-side-muted text-side-fg")}>{step}</span>
-      ) : <HugeiconsIcon icon={Icon} className="size-5 shrink-0" aria-hidden />}
+        <span aria-hidden className={cn("grid size-[1.125rem] shrink-0 place-items-center rounded-full text-[0.625rem] font-bold tabular-nums", on ? "border-[1.5px] border-side-on-fg text-side-on-fg" : "border-[1.5px] border-side-fg/90 text-side-fg")}>{step}</span>
+      ) : <HugeiconsIcon icon={Icon} strokeWidth={2} className="size-[1.0625rem] shrink-0" aria-hidden />}
       {!folded && <span className="min-w-0 flex-1 truncate">{label}</span>}
       {!folded && count !== undefined && (
-        <span className={cn("min-w-6 rounded-pill px-2 text-center text-caption font-semibold tabular-nums", badge)}>{count}</span>
+        <span className={cn("min-w-6 rounded-pill px-2 py-0.5 text-center text-[0.6875rem] font-bold tabular-nums", badge)}>{count}</span>
       )}
     </Link>
   );
@@ -186,11 +207,22 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const pathname = usePathname();
   const mounted = useMounted();
   const [find, setFind] = useState("");
+  const findRef = useRef<HTMLInputElement>(null);
+  // ⌘K / Ctrl+K: straight to the menu search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); findRef.current?.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // Reception's figures: the same cached call as its Today page (today/), asked for only in the reception area
   const desk = useQuery({ queryKey: gateKeys.today("reception"), queryFn: () => getToday("reception"), enabled: area === "reception", staleTime: 30_000, refetchInterval: 60_000 });
   // Admissions' figures: one call for the whole menu
   const nav = useNavCounts(area === "admission");
-  const counts: Partial<Record<NavCount, number>> = mounted ? { ...nav.data, pending: desk.data?.pending || undefined, on_site: desk.data?.on_site || undefined } : {};
+  // Finance's: the receipts waiting to be checked, from the same cached call as its Home
+  const money = useFinanceSummary({}, area === "finance");
+  const counts: Partial<Record<NavCount, number>> = mounted ? { ...nav.data, pending: desk.data?.pending || undefined, on_site: desk.data?.on_site || undefined, to_check: money.data?.to_check.count || undefined } : {};
   // Nothing fetched shows until the menu has hydrated: it could already be here, and the server sent the menu without it
   const { data: signedIn } = useMe();
   const me = mounted ? signedIn : undefined;
@@ -204,27 +236,27 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
   const groups = A.nav.filter((g) => (admin || !g.adminOnly) && (!g.counsellorOnly || me?.user.desk === "counsellor")).map((g) => ({ ...g, items: g.items.filter((i) => !needle || i.label.toLowerCase().includes(needle)) })).filter((g) => g.items.length);
 
   return (
-    <div className="flex h-full flex-col bg-side text-side-fg">
-      <div className={cn("relative flex h-20 shrink-0 items-center gap-3", folded ? "justify-center px-4" : "px-5")}>
+    <div className="bg-side-blend flex h-full flex-col text-side-fg">
+      <div className={cn("relative flex h-16 shrink-0 items-center gap-3", folded ? "justify-center px-4" : "px-5")}>
         <Link href={home} onClick={onGo} aria-label="Arrivee, home" className={cn("flex min-w-0 items-center gap-3 rounded-pill", pill)}>
-          {/* White on the pine menu: the whole logo, or just the pin when folded */}
-          {folded ? <BrandMark className="h-10 w-auto text-side-fg" /> : <Logo className="h-9 text-side-fg" />}
+          {/* White on the navy menu: the whole logo, or just the pin when folded */}
+          {folded ? <BrandMark className="h-9 w-auto text-side-fg" /> : <Logo className="h-8 text-side-fg" />}
         </Link>
         {/* Wide screens: the round button on the menu's edge folds it to icons. Phones: close the menu */}
         <button type="button" onClick={fold} aria-label={folded ? "Expand the menu" : "Collapse the menu"} aria-expanded={!folded}
-          className="absolute top-5 -right-5 z-10 grid size-11 place-items-center rounded-pill border-4 border-canvas bg-side text-side-fg transition-colors duration-150 hover:bg-side-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-lg:hidden">
-          <HugeiconsIcon icon={ArrowLeftDoubleIcon} className={cn("size-4 transition-transform duration-200", folded && "rotate-180")} aria-hidden />
+          className="absolute top-3 -right-5 z-10 grid size-11 place-items-center rounded-pill border-4 border-canvas bg-side text-side-fg transition-colors duration-150 hover:bg-side-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-lg:hidden">
+          <HugeiconsIcon icon={N.Left2Icon} strokeWidth={2} className={cn("size-4 transition-transform duration-200", folded && "rotate-180")} aria-hidden />
         </button>
         <button type="button" onClick={onClose} aria-label="Close the menu"
           className={cn("ml-auto grid size-11 place-items-center rounded-pill text-side-fg hover:bg-side-hover lg:hidden", pill)}>
-          <HugeiconsIcon icon={Cancel01Icon} className="size-5" aria-hidden />
+          <HugeiconsIcon icon={N.XIcon} strokeWidth={2} className="size-4" aria-hidden />
         </button>
       </div>
 
       {/* Who's signed in: opens their Settings, as Keyed's */}
       <Link href={A.account} onClick={onGo} title={folded ? who : "Your settings and profile"} aria-label={folded ? `${who}, settings` : undefined}
         aria-current={pathname === A.account ? "page" : undefined}
-        className={cn("group mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-pill bg-side-hover py-2 transition-colors duration-150 hover:bg-side-line", pill, folded ? "justify-center px-2" : "px-3")}>
+        className={cn("group mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-pill bg-side-fg/15 py-2.5 transition-colors duration-150 hover:bg-side-fg/20", pill, folded ? "justify-center px-2" : "px-3")}>
         <span aria-hidden className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-pill bg-side-on text-caption font-bold text-side-on-fg">
           {me?.user.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- a signed storage link
@@ -235,27 +267,28 @@ function SideMenu({ area, folded, onFold: fold, onGo, onClose }: { area: Area; f
           <>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-small font-semibold">{mounted ? who : ""}</span>
-              <span className="truncate text-caption text-side-muted">{me?.user.role || A.label}</span>
+              <span className="truncate text-caption text-side-fg/70">{me?.user.role || A.label}</span>
             </span>
-            <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-side-muted transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+            <HugeiconsIcon icon={N.RightIcon} strokeWidth={2} className="size-4 shrink-0 text-side-fg/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
           </>
         )}
       </Link>
 
       {!folded && (
-        <label className="relative mx-3 mb-2 block shrink-0">
+        <label className="relative mx-3 mb-1.5 block shrink-0">
           <span className="sr-only">Search the menu</span>
-          <HugeiconsIcon icon={Search01Icon} className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-side-muted" aria-hidden />
-          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search menu" autoComplete="off"
-            className="h-11 w-full rounded-container border border-side-line bg-transparent pr-3 pl-9 text-small text-side-fg outline-none placeholder:text-side-muted focus-visible:border-side-on [&::-webkit-search-cancel-button]:hidden" />
+          <HugeiconsIcon icon={N.SearchIcon} strokeWidth={2} className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-side-fg" aria-hidden />
+          <input ref={findRef} type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search" autoComplete="off" aria-keyshortcuts="Meta+K Control+K"
+            className="peer h-10 w-full rounded-[0.625rem] border border-side-fg/10 bg-transparent pr-12 pl-9 text-small text-side-fg outline-none placeholder:text-side-fg/60 focus-visible:border-side-on [&::-webkit-search-cancel-button]:hidden" />
+          <kbd aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-[0.3125rem] border border-side-fg/20 px-1.5 font-sans text-[0.6875rem] text-side-fg/60 peer-focus-visible:hidden">⌘K</kbd>
         </label>
       )}
 
       <nav aria-label="Set-up" className="scrollbar-side flex-1 overflow-x-hidden overflow-y-auto px-3 pb-4">
         {groups.length ? groups.map((g) => (
           <div key={g.group}>
-            {folded ? <hr className="mx-2 my-3 border-side-line" /> : <h2 className="px-3 pt-4 pb-2 text-caption font-semibold text-side-muted uppercase select-none">{g.group}</h2>}
-            <div className="flex flex-col gap-1">
+            {folded ? <hr className="mx-2 my-3 border-side-line" /> : <h2 className="px-3 pt-3.5 pb-1.5 text-[0.625rem] font-bold tracking-[0.1em] text-side-fg/60 uppercase select-none">{g.group}</h2>}
+            <div className="flex flex-col gap-0.5">
               {g.items.map((i) => {
                 const { count: kind, ...item } = i;
                 return <NavItem key={i.href} {...item} on={pathname === i.href} count={kind && counts[kind]} folded={folded} onGo={onGo} />;
@@ -297,11 +330,12 @@ const ACCOUNT: Record<string, string> = {
   [ACCOUNT_PATHS.settings]: "Settings", [ACCOUNT_PATHS.profile]: "Profile", [ACCOUNT_PATHS.preferences]: "Preferences",
   [GATE_ACCOUNT_PATHS.settings]: "Settings", [GATE_ACCOUNT_PATHS.profile]: "Profile", [GATE_ACCOUNT_PATHS.preferences]: "Preferences",
   [RECEPTION_ACCOUNT_PATHS.settings]: "Settings", [RECEPTION_ACCOUNT_PATHS.profile]: "Profile", [RECEPTION_ACCOUNT_PATHS.preferences]: "Preferences",
+  [FINANCE_ACCOUNT_PATHS.settings]: "Settings", [FINANCE_ACCOUNT_PATHS.profile]: "Profile", [FINANCE_ACCOUNT_PATHS.preferences]: "Preferences",
 };
 
 function placeOf(pathname: string) {
   if (ACCOUNT[pathname]) return { group: "Account", title: ACCOUNT[pathname] };
-  for (const g of [...NAV, ...GATE_NAV, ...RECEPTION_NAV]) {
+  for (const g of [...NAV, ...GATE_NAV, ...RECEPTION_NAV, ...FINANCE_NAV]) {
     const item = g.items.find((i) => i.href === pathname);
     if (item) return { group: g.group, title: item.label };
   }
@@ -382,6 +416,9 @@ function TopBar({ area, onMenu, menuOpen }: { area: Area; onMenu: () => void; me
  */
 function PrefsSync() {
   const { data } = useQuery({ queryKey: PREFS_QUERY_KEY, queryFn: getPrefs, staleTime: 5 * 60_000 });
+  const desk = useMe().data?.user.desk;
+  // The dashboard's own colour (counsellors green, reception teal, the gate orange)
+  useEffect(() => { if (desk !== undefined) applyDesk(desk); }, [desk]);
   useEffect(() => {
     const prefs = data ?? rememberedPrefs();
     applyPrefs(prefs);
@@ -416,10 +453,11 @@ export function AdminShell({ area = "admission", children }: { area?: Area; chil
     () =>
       useSetup.subscribe((st, prev) => {
         if (st.sel === prev.sel) return;
-        const to = pathOf(st.sel);
-        if (to !== window.location.pathname) router.push(to);
+        // Finance works Fees and Payments at its own addresses; nothing else of the set-up is theirs to open
+        const to = area === "finance" ? FINANCE_SETUP[pathOf(st.sel)] : pathOf(st.sel);
+        if (to && to !== window.location.pathname) router.push(to);
       }),
-    [router],
+    [router, area],
   );
 
   useEffect(() => {
@@ -442,7 +480,7 @@ export function AdminShell({ area = "admission", children }: { area?: Area; chil
             open ? "max-lg:translate-x-0" : "max-lg:invisible max-lg:-translate-x-full")}>
           {/* Phones never get the icon rail */}
           {/* The menu and header read the URL, which a page like /admission/families/<id> only knows at request time */}
-          <Suspense fallback={<div className="h-full bg-side" />}>
+          <Suspense fallback={<div className="bg-side-blend h-full" />}>
             <div className="contents lg:hidden"><SideMenu area={area} folded={false} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
             <div className="contents max-lg:hidden"><SideMenu area={area} folded={folded} onFold={() => setFolded(!folded)} onGo={() => setOpen(false)} onClose={() => setOpen(false)} /></div>
           </Suspense>

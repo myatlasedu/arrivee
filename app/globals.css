@@ -14,14 +14,11 @@
   --ink-600: #545b69;
   --ink-200: #e3e5ea;
   --ink-50: #f4f5f7;
-  --green-700: #1f7a4d;
   --green-50: #e6f4ec;
   --amber-800: #8a5a00;
   --amber-50: #fdf3dc;
-  --navy-700: #24496b;
   --navy-800: #1b3a57;
   --navy-900: #142c43;
-  --red-700: #a8322d;
   --red-600: #c23b3b;
   --blush-100: #f7e4e3;
   --sky-100: #dee6f3;
@@ -38,22 +35,32 @@
   --mint-500: #3fb079;
   --amber-300: #e8b04b;
   --black: #000000;
-  /* Arrivee brand (launch package): Pine leads; the icon's top, middle and base; Ink, Slate, Line and Paper */
-  --pine-500: #2b9079;
-  --pine-700: #14604f;
-  --pine-800: #124b43;
-  --pine-900: #0a332d;
-  --pine-50: #e8f2ef;
-  --brand-ink: #14211f;
-  --brand-slate: #566462;
-  --brand-line: #e3e9e6;
-  --brand-paper: #f6f8f7;
+  /* Arrivee brand (Downloads/Arrivee-Logo-and-Store-Package.pdf, page 4): navy for text, buttons and the side
+     menu; blue for links, selection and progress; orange for the main action; green for done and live */
+  --arv-navy: #0e2346;
+  --arv-deep: #070b28;
+  --arv-blue: #0e9fed;
+  --arv-sky: #3fbbfb;
+  --arv-teal: #21a3b8;
+  --arv-green: #2fae82;
+  --arv-orange: #fd6c0c;
+  /* The same hues deepened until white text on them, or they as text on white, reads (4.5:1) */
+  --arv-blue-700: #0b7cb9;
+  --arv-teal-700: #1a8293;
+  --arv-green-700: #248463;
+  --arv-orange-700: #c55409;
+  --arv-blue-50: #e7f5fd;
+  --brand-ink: #0f1b33;
+  --brand-slate: #56627a;
+  --brand-line: #e3e8f0;
+  --brand-paper: #f5f7fb;
+  --brand-wash: #ecf0f6;
+  --brand-line-strong: #d6dde9;
+  --arv-red: #c22f1e;
+  /* The admin menu's glow (Arrivee-Admin (2).html): navy at the top into a deeper blue */
+  --arv-menu-end: #103a6e;
   /* The admin side menu (Arrivee-Admin reference) */
   --slate-900: #1b2733;
-  /* Accents a person can pick under Preferences */
-  --teal-700: #0f766e;
-  --violet-700: #6d28d9;
-  --rose-700: #be123c;
   /* Atlas admissions palette (atlas-admission app/globals.css) */
   --atlas-navy: #20496a;
   --atlas-ink: #203f5b;
@@ -71,32 +78,32 @@
   --card-foreground: var(--brand-ink);
   --popover: var(--white);
   --popover-foreground: var(--brand-ink);
-  --primary: var(--pine-800);
+  --primary: var(--arv-navy);
   --primary-foreground: var(--white);
-  --secondary: var(--brand-paper);
+  --secondary: var(--brand-wash);
   --secondary-foreground: var(--brand-ink);
-  --muted: var(--brand-paper);
+  --muted: var(--brand-wash);
   --muted-foreground: var(--brand-slate);
   --accent: var(--brand-paper);
   --accent-foreground: var(--brand-ink);
   --destructive: oklch(0.577 0.245 27.325);
   --border: var(--brand-line);
-  --input: var(--brand-line);
-  --ring: var(--pine-700);
-  --chart-1: var(--pine-800);
-  --chart-2: var(--pine-500);
-  --chart-3: var(--pine-700);
-  --chart-4: var(--pine-900);
-  --chart-5: var(--brand-slate);
+  --input: var(--brand-line-strong);
+  --ring: var(--arv-blue);
+  --chart-1: var(--arv-navy);
+  --chart-2: var(--arv-blue);
+  --chart-3: var(--arv-green);
+  --chart-4: var(--arv-teal);
+  --chart-5: var(--arv-orange);
   --radius: 0.625rem;
   --sidebar: var(--brand-paper);
   --sidebar-foreground: var(--brand-ink);
-  --sidebar-primary: var(--pine-800);
+  --sidebar-primary: var(--arv-navy);
   --sidebar-primary-foreground: var(--white);
   --sidebar-accent: var(--brand-paper);
   --sidebar-accent-foreground: var(--brand-ink);
   --sidebar-border: var(--brand-line);
-  --sidebar-ring: var(--pine-700);
+  --sidebar-ring: var(--arv-blue);
 }
 
 /* Semantic: light (sign-in screens, and the family preview inside the builder) */
@@ -113,28 +120,28 @@
   --border-subtle: var(--border);
   --bg-hover: var(--muted);
   --bg-sunken: var(--secondary);
-  --status-success: var(--green-700);
+  --status-success: var(--arv-green-700);
   --status-success-soft: var(--green-50);
   --status-warn: var(--amber-800);
   --status-warn-soft: var(--amber-50);
-  --action-primary: var(--pine-800);
-  --action-primary-hover: var(--pine-700);
-  --action-primary-pressed: var(--pine-900);
+  --action-primary: var(--arv-navy);
+  --action-primary-hover: var(--arv-deep);
+  --action-primary-pressed: var(--arv-deep);
   --on-action: var(--white);
-  --focus-ring: var(--pine-700);
-  --status-error: var(--red-600);
+  --focus-ring: var(--arv-blue);
+  --status-error: var(--arv-red);
   --status-error-soft: var(--blush-100);
-  --brand: var(--pine-800);
-  --brand-accent: var(--pine-500);
+  --brand: var(--arv-navy);
+  --brand-accent: var(--arv-orange);
   --on-brand: var(--white);
-  --accent: var(--pine-800);
-  --accent-soft: var(--pine-50);
+  --accent: var(--arv-navy);
+  --accent-soft: color-mix(in oklab, var(--arv-navy) 8%, var(--white));
   --on-accent: var(--white);
-  --shadow-color: color-mix(in oklab, var(--pine-900) 35%, transparent);
+  --shadow-color: color-mix(in oklab, var(--arv-navy) 35%, transparent);
   --bg-board: var(--brand-paper);
   --dot: var(--brand-line);
   /* The admin side menu: a dark rail, white text, the page you're on as a white pill */
-  --side-bg: var(--pine-900);
+  --side-bg: var(--arv-deep);
   --side-fg: var(--white);
   --side-fg-muted: color-mix(in oklab, var(--white) 65%, transparent);
   --side-hover: color-mix(in oklab, var(--white) 10%, transparent);
@@ -142,8 +149,21 @@
   --side-scroll: color-mix(in oklab, var(--white) 24%, transparent);
   --side-foot: color-mix(in oklab, var(--black) 20%, transparent);
   --side-on-bg: var(--white);
-  --side-on-fg: var(--pine-900);
+  --side-on-fg: var(--arv-deep);
   color-scheme: light;
+}
+
+/* Semantic: the sign-in and set-up screens (Downloads/Arrivee-Login.html): navy to sign in, orange to set a school up */
+.theme-login {
+  --login-orange: var(--arv-orange);
+  --login-blue: var(--arv-blue);
+  --login-soft: var(--brand-paper);
+}
+.theme-login-setup {
+  --action-primary: var(--arv-orange);
+  --action-primary-hover: #ea5f04;
+  --action-primary-pressed: var(--arv-orange-700);
+  --shadow-color: color-mix(in oklab, var(--arv-orange) 45%, transparent);
 }
 
 /* Semantic: Atlas, the family app (the preview inside the builder looks exactly like it) */
@@ -182,7 +202,7 @@
   --border-subtle: var(--border);
   --bg-hover: var(--muted);
   --bg-sunken: var(--secondary);
-  --status-success: var(--mint-500);
+  --status-success: var(--arv-green);
   --status-success-soft: color-mix(in oklab, var(--mint-500) 16%, transparent);
   --status-warn: var(--amber-300);
   --status-warn-soft: color-mix(in oklab, var(--amber-300) 16%, transparent);
@@ -190,11 +210,11 @@
   --action-primary-hover: var(--white);
   --action-primary-pressed: var(--mist-400);
   --on-action: var(--night-950);
-  --focus-ring: var(--pine-500);
+  --focus-ring: var(--arv-sky);
   --status-error: var(--coral-500);
   --status-error-soft: color-mix(in oklab, var(--coral-500) 16%, transparent);
-  --accent: color-mix(in oklab, var(--pine-500) 75%, var(--white));
-  --accent-soft: color-mix(in oklab, var(--pine-500) 18%, transparent);
+  --accent: var(--arv-sky);
+  --accent-soft: color-mix(in oklab, var(--arv-blue) 18%, transparent);
   --on-accent: var(--night-950);
   --shadow-color: color-mix(in oklab, var(--black) 70%, transparent);
   --bg-board: var(--night-950);
@@ -262,18 +282,21 @@
   --color-side-foot: var(--side-foot);
   --color-side-on: var(--side-on-bg);
   --color-side-on-fg: var(--side-on-fg);
+  --color-login-orange: var(--login-orange);
+  --color-login-blue: var(--login-blue);
+  --color-login-soft: var(--login-soft);
 
   /* Type: 7 sizes */
   --text-*: initial;
   --text-display: 2.75rem;
   --text-display--line-height: 1.1;
-  --text-h1: 2rem;
+  --text-h1: 1.875rem;
   --text-h1--line-height: 1.2;
   --text-h2: 1.5rem;
   --text-h2--line-height: 1.3;
-  --text-h3: 1.1875rem;
+  --text-h3: 1.0625rem;
   --text-h3--line-height: 1.4;
-  --text-body: 1rem;
+  --text-body: 0.9375rem;
   --text-body--line-height: 1.5;
   --text-small: 0.875rem;
   --text-small--line-height: 1.45;
@@ -343,6 +366,26 @@
   background: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 0 0 / 24px 24px, var(--bg-board);
 }
 
+/* The sign-in screens' brand panel: the logo's own colours, deep navy at the top into blue, green and orange */
+@utility bg-login-brand {
+  background:
+    radial-gradient(120% 62% at 50% -6%, #070b28 0%, #0e2346 46%, transparent 100%),
+    radial-gradient(78% 52% at 104% 104%, #fd6c0c 0%, #fb7820 46%, transparent 100%),
+    radial-gradient(64% 44% at -6% 106%, #2fae82 0%, #2fae82 36%, transparent 100%),
+    radial-gradient(52% 30% at 96% 56%, #3fbbfb 0%, transparent 100%),
+    radial-gradient(40% 26% at 8% 70%, #21a3b8 0%, transparent 100%),
+    #0e9fed;
+}
+
+/* The side menu, as Arrivee-Admin (2).html: deep navy into blue, the logo's green, orange and blue glowing at the foot */
+@utility bg-side-blend {
+  background:
+    radial-gradient(130% 30% at -12% 108%, color-mix(in oklab, var(--arv-green) 50%, transparent), transparent 72%),
+    radial-gradient(110% 30% at 114% 112%, color-mix(in oklab, var(--arv-orange) 50%, transparent), transparent 70%),
+    radial-gradient(150% 38% at 60% 92%, color-mix(in oklab, var(--arv-blue) 30%, transparent), transparent 75%),
+    linear-gradient(var(--arv-deep), var(--arv-navy) 46%, var(--arv-menu-end));
+}
+
 /* A new card arriving (added field, section, step) */
 @keyframes arrive {
   from { opacity: 0; transform: translateY(4px) scale(0.98); }
@@ -361,40 +404,38 @@
 
 
 /*
- * Preferences (Settings > Preferences): the accent a person picks sits on <html> as data-accent, and dark mode
- * as .theme-dark. Each accent names one primitive; the rules below turn it into the semantic tokens, so a
- * swatch with data-accent shows its own colour too. No data-accent: the default look above.
+ * One colour for each dashboard (the brand guide, page 4): the admin navy, counsellors green, reception teal,
+ * the gate orange, finance blue. It sits on <html> as data-desk (the admin has none: the default look above) and colours the
+ * buttons and what's selected; the side menu stays navy on every desk.
+ * Preferences (Settings > Preferences) can pick another brand colour instead: data-accent on <html>, after the
+ * desk rules so it wins. Each names its hue and the deepened one that text reads on; the rules below turn them
+ * into the semantic tokens, so a swatch with data-accent shows its own colour too.
  */
-[data-accent="navy"] { --accent-base: var(--navy-700); }
-[data-accent="black"] { --accent-base: var(--black); }
-[data-accent="teal"] { --accent-base: var(--teal-700); }
-[data-accent="forest"] { --accent-base: var(--green-700); }
-[data-accent="maroon"] { --accent-base: var(--red-700); }
-[data-accent="plum"] { --accent-base: var(--violet-700); }
-[data-accent="rose"] { --accent-base: var(--rose-700); }
+[data-desk="counsellor"] { --accent-base: var(--arv-green); --accent-strong: var(--arv-green-700); }
+[data-desk="reception"] { --accent-base: var(--arv-teal); --accent-strong: var(--arv-teal-700); }
+[data-desk="guard"] { --accent-base: var(--arv-orange); --accent-strong: var(--arv-orange-700); }
+/* Accounts (the guide calls finance Accounts): blue */
+[data-desk="finance"] { --accent-base: var(--arv-blue); --accent-strong: var(--arv-blue-700); }
+[data-accent="navy"] { --accent-base: var(--arv-navy); --accent-strong: var(--arv-navy); }
+[data-accent="blue"] { --accent-base: var(--arv-blue); --accent-strong: var(--arv-blue-700); }
+[data-accent="green"] { --accent-base: var(--arv-green); --accent-strong: var(--arv-green-700); }
+[data-accent="teal"] { --accent-base: var(--arv-teal); --accent-strong: var(--arv-teal-700); }
+[data-accent="orange"] { --accent-base: var(--arv-orange); --accent-strong: var(--arv-orange-700); }
+[data-accent="black"] { --accent-base: var(--black); --accent-strong: var(--black); }
+[data-desk],
 [data-accent] {
-  --accent: var(--accent-base);
+  --accent: var(--accent-strong);
   --accent-soft: color-mix(in oklab, var(--accent-base) 12%, var(--white));
   --focus-ring: var(--accent-base);
-  --action-primary: var(--accent-base);
-  --action-primary-hover: color-mix(in oklab, var(--accent-base) 85%, var(--white));
-  --action-primary-pressed: color-mix(in oklab, var(--accent-base) 80%, var(--black));
-  --side-bg: color-mix(in oklab, var(--accent-base) 70%, var(--black));
-  --side-on-fg: var(--side-bg);
-}
-/* The default look, for its swatch: what :root has with no accent picked */
-[data-accent="arrivee"] {
-  --accent-base: var(--pine-800);
-  --accent-soft: var(--pine-50);
-  --action-primary: var(--pine-800);
-  --action-primary-hover: var(--pine-700);
-  --action-primary-pressed: var(--pine-900);
-  --side-bg: var(--pine-900);
+  --action-primary: var(--accent-strong);
+  --action-primary-hover: color-mix(in oklab, var(--accent-strong) 85%, var(--black));
+  --action-primary-pressed: color-mix(in oklab, var(--accent-strong) 70%, var(--black));
 }
 /* In the dark the accent lifts so it still reads on the dark surfaces; buttons stay light */
+.theme-dark[data-desk],
 .theme-dark[data-accent],
 .theme-dark [data-accent] {
-  --accent: color-mix(in oklab, var(--accent-base) 55%, var(--white));
+  --accent: color-mix(in oklab, var(--accent-base) 60%, var(--white));
   --accent-soft: color-mix(in oklab, var(--accent-base) 22%, transparent);
   --focus-ring: var(--accent);
   --action-primary: var(--mist-100);
@@ -404,37 +445,37 @@
 
 .dark,
 .theme-dark {
-  /* Arrivee at night: deep pine greys, the same hues as the day */
-  --background: #0c1513;
-  --foreground: #eef3f1;
-  --card: #13201d;
-  --card-foreground: #eef3f1;
-  --popover: #13201d;
-  --popover-foreground: #eef3f1;
-  --primary: #e3e9e6;
-  --primary-foreground: #13201d;
-  --secondary: #1b2b27;
-  --secondary-foreground: #eef3f1;
-  --muted: #1b2b27;
-  --muted-foreground: #a3b2ae;
+  /* Arrivee at night: deep navy greys, after the dark app icon (#161D33 to #05070F) */
+  --background: #080c1a;
+  --foreground: #eef2f8;
+  --card: #121a2e;
+  --card-foreground: #eef2f8;
+  --popover: #121a2e;
+  --popover-foreground: #eef2f8;
+  --primary: #e3e8f0;
+  --primary-foreground: #121a2e;
+  --secondary: #1b2540;
+  --secondary-foreground: #eef2f8;
+  --muted: #1b2540;
+  --muted-foreground: #a3adc2;
   /* No --accent here: it is Arrivee's own accent (set in .theme-dark above); shadcn's hover surface reads --muted */
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: var(--pine-500);
-  --chart-1: var(--pine-500);
-  --chart-2: #7cc2b0;
-  --chart-3: #4fa992;
-  --chart-4: #a3b2ae;
-  --chart-5: #1b2b27;
-  --sidebar: #13201d;
-  --sidebar-foreground: #eef3f1;
-  --sidebar-primary: var(--pine-500);
-  --sidebar-primary-foreground: #eef3f1;
-  --sidebar-accent: #1b2b27;
-  --sidebar-accent-foreground: #eef3f1;
+  --ring: var(--arv-sky);
+  --chart-1: var(--arv-sky);
+  --chart-2: var(--arv-blue);
+  --chart-3: var(--arv-green);
+  --chart-4: #a3adc2;
+  --chart-5: #1b2540;
+  --sidebar: #121a2e;
+  --sidebar-foreground: #eef2f8;
+  --sidebar-primary: var(--arv-sky);
+  --sidebar-primary-foreground: #eef2f8;
+  --sidebar-accent: #1b2540;
+  --sidebar-accent-foreground: #eef2f8;
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: var(--pine-500);
+  --sidebar-ring: var(--arv-sky);
 }
 
 @layer base {
@@ -442,7 +483,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-body text-foreground;
+    letter-spacing: -0.003em;
   }
   html {
     @apply font-sans;

@@ -74,7 +74,7 @@ export function SchoolSetup({ setupToken }: { setupToken: string }) {
             next();
           }}
           noValidate
-          className="mt-8 flex w-full max-w-100 flex-col"
+          className="mt-7 flex w-full flex-col"
         >
           <div className={fieldGroup}>
             <div>
@@ -120,7 +120,7 @@ export function SchoolSetup({ setupToken }: { setupToken: string }) {
   return (
     <>
       <Heading title="Add your campuses">Step 2 of 2. Add every campus your school runs.</Heading>
-      <form onSubmit={onSubmit} noValidate className="mt-8 flex w-full max-w-100 flex-col gap-4">
+      <form onSubmit={onSubmit} noValidate className="mt-7 flex w-full flex-col gap-4">
         {campuses.fields.map((c, i) => {
           const err = errors.campuses?.[i];
           const problemId = `campus-${c.id}-problem`;

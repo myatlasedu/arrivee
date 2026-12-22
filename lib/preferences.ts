@@ -9,16 +9,30 @@ export const DEFAULT_PREFS: Prefs = { theme: "light", accent: "" };
 export const PREFS_KEY = "arrivee-prefs";
 
 /** "" is the default look; the others are data-accent values in globals.css */
+// The brand guide's colours (Downloads/Arrivee-Logo-and-Store-Package.pdf). "Arrivee" is the dashboard's own one.
 export const ACCENTS: { id: string; label: string }[] = [
   { id: "", label: "Arrivee" },
   { id: "navy", label: "Navy" },
-  { id: "black", label: "Black" },
+  { id: "blue", label: "Blue" },
+  { id: "green", label: "Green" },
   { id: "teal", label: "Teal" },
-  { id: "forest", label: "Forest" },
-  { id: "maroon", label: "Maroon" },
-  { id: "plum", label: "Plum" },
-  { id: "rose", label: "Rose" },
+  { id: "orange", label: "Orange" },
+  { id: "black", label: "Black" },
 ];
+
+type Desk = "admin" | "counsellor" | "guard" | "reception" | "finance" | null | undefined;
+export const DESK_KEY = "arrivee-desk";
+
+/** Each dashboard's colour (the guide's page 4), as the accent its "Arrivee" swatch shows */
+export const DESK_ACCENT: Record<string, string> = { admin: "navy", counsellor: "green", reception: "teal", guard: "orange", finance: "blue" };
+
+/** The dashboard's colour on <html> (globals.css [data-desk]); the admin's is the default look */
+export function applyDesk(desk: Desk) {
+  const root = document.documentElement;
+  if (desk && desk !== "admin") root.dataset.desk = desk;
+  else delete root.dataset.desk;
+  try { if (desk) localStorage.setItem(DESK_KEY, desk); } catch { /* storage off */ }
+}
 
 export const THEMES: { id: ThemeMode; label: string; hint: string }[] = [
   { id: "light", label: "Light", hint: "Clean and bright" },
@@ -32,7 +46,7 @@ export const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)
 export function applyPrefs(p: Prefs) {
   const root = document.documentElement;
   root.classList.toggle("theme-dark", p.theme === "dark" || (p.theme === "system" && prefersDark()));
-  // An accent no longer offered (Indigo, before Black took its place) falls back to the default look
+  // An accent no longer offered (Forest, Maroon, Plum, Rose before the brand guide) falls back to the default look
   if (p.accent && ACCENTS.some((a) => a.id === p.accent)) root.dataset.accent = p.accent;
   else delete root.dataset.accent;
 }
@@ -41,6 +55,7 @@ export function applyPrefs(p: Prefs) {
 export function clearPrefs() {
   document.documentElement.classList.remove("theme-dark");
   delete document.documentElement.dataset.accent;
+  delete document.documentElement.dataset.desk;
 }
 
 export function rememberPrefs(p: Prefs) {
@@ -61,4 +76,4 @@ export function rememberedPrefs(): Prefs {
  * Runs before the page paints (app/layout.tsx), on the signed-in pages only, so the chosen look shows
  * without a flash of the default one.
  */
-export const PREPAINT = `(function(){try{if(!/^\\/admission(\\/|$)/.test(location.pathname))return;var p=JSON.parse(localStorage.getItem("${PREFS_KEY}")||"null");if(!p)return;var r=document.documentElement;if(p.theme==="dark"||(p.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))r.classList.add("theme-dark");if(p.accent)r.dataset.accent=p.accent;}catch(e){}})();`;
+export const PREPAINT = `(function(){try{if(!/^\\/(admission|gate|reception|finance)(\\/|$)/.test(location.pathname))return;var r=document.documentElement,d=localStorage.getItem("${DESK_KEY}");if(d&&d!=="admin")r.dataset.desk=d;var p=JSON.parse(localStorage.getItem("${PREFS_KEY}")||"null");if(!p)return;if(p.theme==="dark"||(p.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))r.classList.add("theme-dark");if(p.accent)r.dataset.accent=p.accent;}catch(e){}})();`;

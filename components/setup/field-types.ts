@@ -67,6 +67,12 @@ export const ROLE_TEXT: Record<Role, { one: string; many: string; what: string; 
     what: "Reception approves walk-in visitors and answers families at the front desk.",
     add: "Add someone to reception",
   },
+  finance: {
+    one: "Finance",
+    many: "Finance team",
+    what: "Finance sets up fees and payment accounts, and checks the fees families pay. They sign in to the finance dashboard.",
+    add: "Add someone to finance",
+  },
 };
 
 export const inr = (n: number) => `₹${Number(n || 0).toLocaleString("en-IN")}`;

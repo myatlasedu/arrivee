@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, LinkSquare02Icon, PaintBoardIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Copy01Icon, LinkSquare02Icon, School01Icon, SquareLock02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Labelled, Select } from "@/components/setup/canvas";
 import { Group, Hint } from "@/components/setup/inspector";
-import { Bone, btn, control, ImagePick, SwitchRow, Tag } from "@/components/setup/ui";
+import { Bone, btn, control, ImagePick, Segmented, SwitchRow, Tag } from "@/components/setup/ui";
 import { useDraft, useSaving } from "@/hooks/use-draft";
 import { SheetForm } from "@/components/setup/sheet-form";
 import { Button } from "@/components/ui/button";
@@ -152,36 +152,121 @@ function BrandFields({ v, set, inherit }: { v: PortalBrand; set: (patch: Partial
   );
 }
 
-/** A small picture of the login page with this look */
-function LoginPreview({ b, school, campus }: { b: PortalBrand; school: string; campus?: string }) {
-  const primary = HEX_RE.test(b.primary) ? b.primary : undefined;
+// The family portal's own defaults (arrivee-admission app/globals.css), for a school that left a colour blank:
+// atlas's navy and maroon, and the paper panel. They are the portal's data, not this app's design tokens.
+const PORTAL = { primary: "#20496A", accent: "#9E292B", paper: "#EEEEEE", serif: '"Times New Roman", Times, "Liberation Serif", serif' };
+const PORTAL_FONT: Record<string, string> = { inter: "var(--font-inter)", nunito: "Nunito", poppins: "Poppins", lora: "Lora" };
+
+/** A field as the portal draws it: its label, then a white box with the hint in it (a picture: nothing to type in) */
+function PreviewInput({ label, hint, select }: { label: string; hint?: string; select?: boolean }) {
   return (
-    <figure className={cn(card, "overflow-hidden")} aria-label="Login page preview">
-      <div className="grid sm:grid-cols-2">
-        <div className="flex flex-col gap-3 p-4 sm:p-6">
-          <div className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage link */}
-            {b.logo ? <img src={b.logo} alt="" className="size-8 rounded-thumb object-contain" /> : <HugeiconsIcon icon={PaintBoardIcon} className="size-6 text-fg-muted" aria-hidden />}
-            <span className="text-small font-semibold text-fg">{school}{campus && `, ${campus}`}</span>
-          </div>
-          <p className="text-h3 font-semibold text-fg">{b.loginTitle || `Apply to ${school}`}</p>
-          {b.loginIntro && <p className="text-small text-fg-muted">{b.loginIntro}</p>}
-          {b.highlights.filter(Boolean).length > 0 && (
-            <ul className="flex flex-col gap-1 text-small text-fg">
-              {b.highlights.filter(Boolean).map((h, i) => <li key={i} className="flex items-center gap-2"><HugeiconsIcon icon={Tick02Icon} className="size-4 text-fg-muted" aria-hidden />{h}</li>)}
-            </ul>
-          )}
-          <div className="h-11 rounded-container border border-line bg-sunken px-3 text-small leading-11 text-fg-muted">Parent&apos;s email</div>
-          {/* The school's own colour: data, not a design token */}
-          <div className="grid h-11 place-items-center rounded-pill text-small font-semibold" style={primary ? { background: primary, color: onColor(primary) } : undefined}>
-            <span className={primary ? undefined : "text-fg"}>Send me a code</span>
-          </div>
-          {(b.helpPhone || b.footer) && <p className="text-caption text-fg-muted">{[b.helpPhone && `Help: ${b.helpPhone}`, b.footer].filter(Boolean).join(" · ")}</p>}
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage link */}
-        {b.hero ? <img src={b.hero} alt="" className="hidden size-full object-cover sm:block" /> : <div className="hidden bg-sunken sm:block" />}
+    <div className="flex flex-col gap-1.5">
+      <span className="text-caption font-medium">{label}</span>
+      <span className="flex h-10 items-center justify-between rounded-container bg-paper px-3 text-small text-muted-foreground">
+        {hint}{select && <HugeiconsIcon icon={ArrowDown01Icon} className="size-4" aria-hidden />}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The family portal's two sign-in pages with this look, as arrivee-admission draws them (components/auth/auth-shell,
+ * enquiry-form, sign-in): the paper panel with the school's welcome, and the panel in the school's colour holding
+ * the form. "Start an application" is where new families begin; "Sign in" is for families who applied before.
+ */
+function LoginPreview({ b, school, campus }: { b: PortalBrand; school: string; campus?: string }) {
+  const [page, setPage] = useState<"apply" | "signin">("apply");
+  const campuses = useSetup((s) => s.campuses);
+  const primary = HEX_RE.test(b.primary) ? b.primary : PORTAL.primary;
+  const accent = HEX_RE.test(b.accent) ? b.accent : PORTAL.accent;
+  const ink = onColor(primary);
+  // The portal darkens its buttons on the coloured panel, so they stand apart from it
+  const button = `color-mix(in srgb, ${primary} 45%, black)`;
+  const deep = `color-mix(in srgb, ${primary} 85%, black)`;
+  const highlights = b.highlights.filter(Boolean);
+  const picked = campus ?? campuses[0]?.name;
+  const choices = campus ? [campus] : campuses.map((c) => c.name).slice(0, 2);
+
+  return (
+    <figure className={cn(card, "overflow-hidden")} aria-label="Preview of the family sign-in pages">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <figcaption className="text-small font-semibold text-fg">What families see</figcaption>
+        <Segmented label="Page" value={page} onChange={setPage}
+          options={[{ value: "apply", label: "Start an application" }, { value: "signin", label: "Sign in" }]} />
       </div>
-      <figcaption className="border-t border-line px-4 py-2 text-caption text-fg-muted">Preview of the sign-in page families see</figcaption>
+
+      {/* The school's colours and face are its data: they style the picture, the page around it keeps Arrivee's look */}
+      <div aria-hidden className="@container" style={{ fontFamily: PORTAL_FONT[b.font] ?? PORTAL_FONT.inter }}>
+        <div className="grid @2xl:grid-cols-2">
+          <div className="flex flex-col gap-4 p-6" style={{ background: PORTAL.paper, color: deep }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage link */}
+            {b.logo ? <img src={b.logo} alt="" className="h-8 w-fit max-w-40 object-contain" />
+              : <span className="text-h3 tracking-wide uppercase" style={{ fontFamily: PORTAL.serif }}>{school}</span>}
+            <p className="mt-4 flex items-center gap-2 text-caption font-semibold tracking-widest uppercase" style={{ color: accent }}>
+              <span className="size-2 rounded-full" style={{ background: accent }} />{picked || "Admissions open"}
+            </p>
+            <p className="text-h2 leading-snug text-balance italic" style={{ fontFamily: PORTAL.serif }}>{b.loginTitle || `Admissions at ${school}`}</p>
+            <span className="h-0.5 w-12" style={{ background: accent }} />
+            {b.loginIntro && <p className="text-small leading-relaxed opacity-85">{b.loginIntro}</p>}
+            {highlights.length > 0 && (
+              <ul className="flex flex-col gap-2 text-small opacity-85">
+                {highlights.map((h, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-0.5 w-3 shrink-0" style={{ background: accent }} />{h}</li>)}
+              </ul>
+            )}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage link */}
+            {b.hero && <img src={b.hero} alt="" className="aspect-video w-full rounded-container object-cover" />}
+            <div className="mt-auto flex items-center gap-3 border-t pt-4" style={{ borderColor: `color-mix(in srgb, ${deep} 15%, transparent)` }}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: primary, color: ink }}><HugeiconsIcon icon={School01Icon} className="size-4" /></span>
+              <span className="min-w-0 text-caption"><b className="block font-medium">Office of Admissions</b><span className="block truncate" style={{ color: accent }}>{[school, campus].filter(Boolean).join(", ")}</span></span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 p-6" style={{ background: primary, color: ink }}>
+            <p className="border-b pb-3 text-caption font-semibold tracking-widest uppercase" style={{ borderColor: accent }}>Admissions portal</p>
+            {page === "apply" ? (
+              <>
+                <p className="text-h2 leading-tight italic" style={{ fontFamily: PORTAL.serif }}>Begin your application.</p>
+                <p className="text-small opacity-90">A few details to begin. You can add each child and fill in the full form once you&apos;re in.</p>
+                {choices.length > 1 && (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-caption font-medium">Campus</span>
+                    <div className="grid gap-2 @md:grid-cols-2">
+                      {choices.map((c, i) => (
+                        <span key={c} className="relative rounded-container bg-paper px-3 py-2.5 text-small font-medium text-foreground ring-2"
+                          style={{ ["--tw-ring-color" as string]: i === 0 ? accent : "transparent" }}>
+                          {c}
+                          {i === 0 && <span className="absolute top-2.5 right-2.5 grid size-4 place-items-center rounded-full text-white" style={{ background: accent }}><HugeiconsIcon icon={Tick02Icon} className="size-3" strokeWidth={3} /></span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <PreviewInput label="Your name" />
+                <div className="grid gap-3 @md:grid-cols-2">
+                  <PreviewInput label="Email" />
+                  <PreviewInput label="Mobile" hint="98765 43210" />
+                </div>
+                <PreviewInput label="Applying for (optional)" hint="Not sure yet" select />
+                <span className="grid h-11 place-items-center rounded-container text-small font-semibold text-white" style={{ background: button }}>Continue</span>
+                <p className="text-center text-caption opacity-70">We&apos;ll email you a code to confirm it&apos;s you.</p>
+                <p className="text-center text-caption opacity-80">Applied before? <u className="font-medium">Sign in</u></p>
+              </>
+            ) : (
+              <>
+                <p className="text-h2 leading-tight italic" style={{ fontFamily: PORTAL.serif }}>Welcome back.</p>
+                <p className="text-small opacity-90">Sign in with the email you applied with. We&apos;ll send you a code, so there&apos;s no password to remember.</p>
+                <PreviewInput label="Email" hint="you@example.com" />
+                <span className="grid h-11 place-items-center rounded-container text-small font-semibold text-white" style={{ background: button }}>Send me a code</span>
+                <p className="text-center text-caption opacity-80">New to the school? <u className="font-medium">Start an application</u></p>
+              </>
+            )}
+            <div className="mt-auto flex flex-wrap justify-between gap-2 border-t pt-3 text-caption opacity-80" style={{ borderColor: accent }}>
+              <span className="flex items-center gap-1.5"><HugeiconsIcon icon={SquareLock02Icon} className="size-3.5" />{b.footer || "Encrypted, official admissions process"}</span>
+              {(b.helpPhone || b.helpEmail) && <span>{b.helpPhone ? `Help line: ${b.helpPhone}` : b.helpEmail}</span>}
+            </div>
+          </div>
+        </div>
+      </div>
     </figure>
   );
 }

@@ -27,7 +27,7 @@ export async function getOverview(campus: string) {
 
 /** The side menu's numbers: how many rows each page lists (visits: today's; steps: the journey draft's enabled steps) */
 export type NavCounts = Record<
-  "leads" | "applications" | "visits" | "joining" | "steps" | "campuses" | "academic_years" | "grades" | "counsellor" | "guard" | "reception" | "visit_slots" | "fees",
+  "leads" | "applications" | "visits" | "joining" | "steps" | "campuses" | "academic_years" | "grades" | "counsellor" | "guard" | "reception" | "finance" | "visit_slots" | "fees",
   number
 >;
 

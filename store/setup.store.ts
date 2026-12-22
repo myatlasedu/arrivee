@@ -252,7 +252,7 @@ export const campusGaps = (c: Campus) =>
     !c.image && "photo",
     !c.vr?.trim() && "virtual tour",
   ].filter((x): x is string => !!x);
-export type Role = "counsellor" | "guard" | "reception";
+export type Role = "counsellor" | "guard" | "reception" | "finance";
 /** keyed-backend staff.StaffType, the admissions designations */
 export const COUNSELLOR_TYPES = ["Admission Counsellor", "Admission Manager", "Head of Admissions"] as const;
 export type CounsellorType = (typeof COUNSELLOR_TYPES)[number];
@@ -686,7 +686,9 @@ export const useSetup = create<Store>()(
             team,
             stages: defaultStages(),
             steps: defaultSteps(school.name, merged.map((c) => c.name)),
-            sel: { kind: "step", id: "form" },
+            // A whole page (Fees, Payments…) stays picked, so a page opened fresh stays where it is; a picked row
+            // belonged to the last school, so the journey's first step takes its place
+            sel: "id" in s.sel ? { kind: "step", id: "form" } : s.sel,
             past: [],
             future: [],
           };

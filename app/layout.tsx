@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 /** The browser's own bars in Pine */
-export const viewport: Viewport = { themeColor: "#124B43" };
+export const viewport: Viewport = { themeColor: "#0E2346" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

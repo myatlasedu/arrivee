@@ -12,6 +12,7 @@ export const SECTIONS = [
   { slug: "counsellors", title: "Counsellors", sel: { kind: "people", role: "counsellor" } },
   { slug: "gate-guards", title: "Gate guards", sel: { kind: "people", role: "guard" } },
   { slug: "reception", title: "Reception", sel: { kind: "people", role: "reception" } },
+  { slug: "finance-team", title: "Finance team", sel: { kind: "people", role: "finance" } },
   { slug: "visit-slots", title: "Visit slots", sel: { kind: "slots" } },
   { slug: "payments", title: "Payments", sel: { kind: "payments" } },
   { slug: "fees", title: "Fees", sel: { kind: "fees" } },
@@ -36,10 +37,15 @@ export const GATE_ACCOUNT_PATHS = { settings: `${GATE_PATH}/settings`, profile: 
 /** The reception desk: approves walk-ins, greets visitors, gets their host to them and closes the day */
 export const RECEPTION_PATH = "/reception";
 export const RECEPTION_ACCOUNT_PATHS = { settings: `${RECEPTION_PATH}/settings`, profile: `${RECEPTION_PATH}/profile`, preferences: `${RECEPTION_PATH}/preferences` } as const;
+/** Finance: fee plans, payment accounts, and checking the fees families pay */
+export const FINANCE_PATH = "/finance";
+export const FINANCE_PAGES = { payments: `${FINANCE_PATH}/payments`, fees: `${FINANCE_PATH}/fee-plans`, accounts: `${FINANCE_PATH}/accounts` } as const;
+export const FINANCE_ACCOUNT_PATHS = { settings: `${FINANCE_PATH}/settings`, profile: `${FINANCE_PATH}/profile`, preferences: `${FINANCE_PATH}/preferences` } as const;
 
-/** The account pages (Settings, Profile, Preferences) for the area a pathname is in: the gate, reception, or admissions */
+/** The account pages (Settings, Profile, Preferences) for the area a pathname is in: the gate, reception, finance, or admissions */
 export const accountPaths = (pathname: string) =>
-  pathname.startsWith(GATE_PATH) ? GATE_ACCOUNT_PATHS : pathname.startsWith(RECEPTION_PATH) ? RECEPTION_ACCOUNT_PATHS : ACCOUNT_PATHS;
+  pathname.startsWith(GATE_PATH) ? GATE_ACCOUNT_PATHS : pathname.startsWith(RECEPTION_PATH) ? RECEPTION_ACCOUNT_PATHS
+    : pathname.startsWith(FINANCE_PATH) ? FINANCE_ACCOUNT_PATHS : ACCOUNT_PATHS;
 
 /** A visitor desk: the gate or reception. Each has its own API (/api/arrivee/gate/, /api/arrivee/reception/) and pages. */
 export type DeskArea = "gate" | "reception";
@@ -49,7 +55,7 @@ export const deskAreaOf = (pathname: string): DeskArea => (pathname.startsWith(R
 /** The admissions team's own pages (Home and, later, leads, applications and visits): they follow the header's campus bar */
 export const isAdmissionsPage = (pathname: string) => pathname.startsWith(ADMISSION_PATH) && !pathname.startsWith(SETUP_PATH) && !Object.values(ACCOUNT_PATHS).includes(pathname as (typeof ACCOUNT_PATHS)[keyof typeof ACCOUNT_PATHS]);
 
-const PEOPLE = { counsellor: "counsellors", guard: "gate-guards", reception: "reception" } as const;
+const PEOPLE = { counsellor: "counsellors", guard: "gate-guards", reception: "reception", finance: "finance-team" } as const;
 
 /** The page a selection lives on */
 export function pathOf(sel: Selection): string {
